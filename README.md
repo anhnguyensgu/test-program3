@@ -1,0 +1,1 @@
+# friendfun-sol-contract
