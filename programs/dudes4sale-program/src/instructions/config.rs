@@ -1,0 +1,62 @@
+use anchor_lang::prelude::*;
+
+use crate::{error, PlatformConfig};
+
+pub fn initialize(
+    ctx: Context<Initialize>,
+    lock_curve_fee: u8,
+    kol_share: u8,
+    platform_share: u8,
+    owner_share: u8,
+    next_curve: u8,
+) -> Result<()> {
+    ctx.accounts.platform_config.lock_curve_fee = lock_curve_fee;
+    ctx.accounts.platform_config.treasury = ctx.accounts.treasury.key();
+    ctx.accounts.platform_config.kol_share = kol_share;
+    ctx.accounts.platform_config.platform_share = platform_share;
+    ctx.accounts.platform_config.owner_share = owner_share;
+    ctx.accounts.platform_config.next_curve = next_curve;
+
+    Ok(())
+}
+
+pub fn delegate_minter(ctx: Context<DelegateMinter>, minter: Pubkey) -> Result<()> {
+    //check duplicate
+    let cur_id = ctx.accounts.platform_config.minter_last_id as usize;
+    require!(
+        cur_id < ctx.accounts.platform_config.minters.len(),
+        error::PermissionError::NoSlotLeft
+    );
+    ctx.accounts.platform_config.minters[cur_id] = minter;
+    ctx.accounts.platform_config.minter_last_id += 1;
+    Ok(())
+}
+
+#[derive(Accounts)]
+pub struct Initialize<'info> {
+    #[account(init, payer = signer, space = PlatformConfig::LEN)]
+    pub platform_config: Account<'info, PlatformConfig>,
+    ///CHECK: should create before init
+    pub treasury: SystemAccount<'info>,
+
+    #[account(mut)]
+    pub signer: Signer<'info>,
+
+    #[account(constraint = program_data.upgrade_authority_address == Some(signer.key())@error::PermissionError::NotHavePermission)]
+    pub program_data: Account<'info, ProgramData>,
+    pub system_program: Program<'info, System>,
+    pub rent: Sysvar<'info, Rent>,
+}
+
+#[derive(Accounts)]
+pub struct DelegateMinter<'info> {
+    #[account(mut)]
+    pub platform_config: Account<'info, PlatformConfig>,
+
+    #[account(mut)]
+    pub signer: Signer<'info>,
+
+    #[account(constraint = program_data.upgrade_authority_address == Some(signer.key())@error::PermissionError::NotHavePermission)]
+    pub program_data: Account<'info, ProgramData>,
+    pub system_program: Program<'info, System>,
+}

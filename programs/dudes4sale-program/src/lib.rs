@@ -1,0 +1,58 @@
+pub mod constants;
+pub mod error;
+pub mod events;
+pub mod instructions;
+pub mod math;
+pub mod states;
+
+use anchor_lang::prelude::*;
+use instructions::*;
+use states::*;
+
+declare_id!("5phLssVpj4AKu86bp6LsNJD1coQAeuo7q6cpTKBrKjJM");
+
+#[program]
+pub mod dudes4sale {
+    use super::*;
+
+    pub fn initialize(
+        ctx: Context<Initialize>,
+        lock_curve_fee: u8,
+        kol_share: u8,
+        platform_share: u8,
+        owner_share: u8,
+        next_curve: u8,
+    ) -> Result<()> {
+        instructions::initialize(
+            ctx,
+            lock_curve_fee,
+            kol_share,
+            platform_share,
+            owner_share,
+            next_curve,
+        )
+    }
+
+    pub fn delegate_minter(ctx: Context<DelegateMinter>, minter: Pubkey) -> Result<()> {
+        instructions::delegate_minter(ctx, minter)
+    }
+
+    pub fn mint_nft(
+        ctx: Context<MintNft>,
+        nft_name: String,
+        nft_symbol: String,
+        nft_uri: String,
+        price: u64,
+        kol: Pubkey,
+    ) -> Result<()> {
+        instructions::mint_nft(ctx, nft_name, nft_symbol, nft_uri, price, kol)
+    }
+
+    pub fn buy(ctx: Context<BuyNft>) -> Result<()> {
+        instructions::buy_nft(ctx)
+    }
+
+    pub fn make_bid(ctx: Context<MakeBid>, amount: u64, expiry: u64) -> Result<()> {
+        instructions::make_bid(ctx, amount, expiry)
+    }
+}

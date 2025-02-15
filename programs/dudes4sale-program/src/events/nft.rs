@@ -1,0 +1,27 @@
+use anchor_lang::prelude::*;
+
+#[event]
+pub struct NftMinted {
+    pub locked: u8,
+    pub price: u64,
+    pub owner: Pubkey,
+    pub kol: Pubkey,
+    pub nft: Pubkey,
+}
+
+#[event]
+pub struct NftBought {
+    pub locked: u8,
+    pub price: u64,
+    pub last_price: u64,
+    pub seller: Pubkey,
+    pub buyer: Pubkey,
+    pub kol: Pubkey,
+    pub nft: Pubkey,
+}
+
+#[event]
+pub struct NftLocked {
+    pub locked: u8,
+    pub nft: Pubkey,
+}
