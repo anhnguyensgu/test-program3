@@ -1,6 +1,7 @@
 pub mod bid;
 pub mod curve_state;
 pub mod wallet;
+pub mod esrow_wallet;
 
 use anchor_lang::prelude::*;
 

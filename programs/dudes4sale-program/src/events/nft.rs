@@ -7,6 +7,7 @@ pub struct NftMinted {
     pub owner: Pubkey,
     pub kol: Pubkey,
     pub nft: Pubkey,
+    pub xid: u64,
 }
 
 #[event]
@@ -18,6 +19,7 @@ pub struct NftBought {
     pub buyer: Pubkey,
     pub kol: Pubkey,
     pub nft: Pubkey,
+    pub xid: u64
 }
 
 #[event]

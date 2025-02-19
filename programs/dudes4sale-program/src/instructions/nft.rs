@@ -8,12 +8,17 @@ use anchor_spl::{
     token::{mint_to, Mint, MintTo, Token, TokenAccount},
 };
 
+use crate::states::esrow_wallet::EscrowAccount;
 use crate::{
-    constants::SEED_NFT_STATE, curve_state::CurveState, error, events::nft::NftMinted,
+    constants::{SEED_ESCROW_WALLET, SEED_NFT_STATE},
+    curve_state::CurveState,
+    error,
+    events::nft::NftMinted,
     PlatformConfig,
 };
 
 #[derive(Accounts)]
+#[instruction(kol_xid: u64)]
 pub struct MintNft<'info> {
     #[account(mut)]
     pub signer: Signer<'info>,
@@ -55,6 +60,12 @@ pub struct MintNft<'info> {
     pub nft_state: Account<'info, CurveState>,
 
     #[account(
+        seeds = [SEED_ESCROW_WALLET, &es_wallet.load()?.xid.to_le_bytes()],
+        bump,
+    )]
+    pub es_wallet: AccountLoader<'info, EscrowAccount>,
+
+    #[account(
         init_if_needed,
         payer = signer,
         associated_token::mint = mint,
@@ -76,8 +87,14 @@ pub fn mint_nft(
     nft_symbol: String,
     nft_uri: String,
     price: u64,
-    kol: Pubkey,
+    kol_xid: u64,
 ) -> Result<()> {
+    let (seed, _) = Pubkey::find_program_address(
+        &[SEED_ESCROW_WALLET, &kol_xid.to_le_bytes()],
+        &pubkey!("5phLssVpj4AKu86bp6LsNJD1coQAeuo7q6cpTKBrKjJM"),
+    );
+
+    msg!("Derived PDA: {}", seed);
     let Some(_) = ctx
         .accounts
         .marketplace_config
@@ -87,10 +104,17 @@ pub fn mint_nft(
     else {
         return Err(error::PermissionError::NotHavePermission.into());
     };
+
+    let es_wallet = &mut ctx.accounts.es_wallet.load()?;
+    let kol_wallet = match matches!(es_wallet.verified, 1) {
+        true => es_wallet.linked_wallet,
+        false => es_wallet.authority,
+    };
+
     //init curve state
     ctx.accounts.nft_state.locked = 0;
     ctx.accounts.nft_state.owner = ctx.accounts.signer.key();
-    ctx.accounts.nft_state.kol = kol;
+    ctx.accounts.nft_state.kol = kol_xid;
     ctx.accounts.nft_state.price = price;
 
     let cpi_context = CpiContext::new(
@@ -152,8 +176,9 @@ pub fn mint_nft(
         locked: 0,
         price,
         owner: ctx.accounts.signer.key(),
-        kol,
+        kol: kol_wallet,
         nft: ctx.accounts.mint.key(),
+        xid: kol_xid
     });
 
     Ok(())

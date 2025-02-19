@@ -5,11 +5,12 @@ use anchor_lang::{
 use anchor_spl::{associated_token::AssociatedToken, metadata::Metadata, token::Token};
 
 use crate::{
-    constants::SEED_NFT_STATE,
+    constants::{SEED_ESCROW_WALLET, SEED_NFT_STATE},
     curve_state::CurveState,
     error,
     events::nft::NftBought,
     math::{percentage, MathError},
+    states::esrow_wallet::EscrowAccount,
     PlatformConfig,
 };
 
@@ -41,14 +42,17 @@ pub struct BuyNft<'info> {
     )]
     pub seller: SystemAccount<'info>,
 
-    #[account(
-        mut,
-        address = nft_state.kol
-    )]
+    #[account(mut)]
     pub kol: SystemAccount<'info>,
 
     #[account(mut)]
     pub marketplace_config: Box<Account<'info, PlatformConfig>>,
+
+    #[account(
+        seeds = [SEED_ESCROW_WALLET, &es_wallet.load()?.xid.to_le_bytes()],
+        bump,
+    )]
+    pub es_wallet: AccountLoader<'info, EscrowAccount>,
 
     pub token_program: Program<'info, Token>, // new
     pub associated_token_program: Program<'info, AssociatedToken>, // new
@@ -60,6 +64,16 @@ pub struct BuyNft<'info> {
 pub fn buy_nft(ctx: Context<BuyNft>) -> Result<()> {
     if ctx.accounts.nft_state.locked == 1 {
         return Err(error::PermissionError::NftLocked.into());
+    }
+
+    let es_wallet = ctx.accounts.es_wallet.load()?;
+
+    if matches!(es_wallet.verified, 1) && es_wallet.linked_wallet.key() != ctx.accounts.kol.key() {
+        return Err(error::PermissionError::EscrowWalletUnauthorized.into());
+    }
+
+    if !matches!(es_wallet.verified, 1) && es_wallet.authority.key() != ctx.accounts.kol.key() {
+        return Err(error::PermissionError::EscrowWalletUnauthorized.into());
     }
 
     let Some(profit) = ctx
@@ -115,8 +129,10 @@ pub fn buy_nft(ctx: Context<BuyNft>) -> Result<()> {
         last_price,
         seller,
         buyer: ctx.accounts.nft_state.owner,
-        kol: ctx.accounts.nft_state.kol,
+        kol: ctx.accounts.kol.key(),
         nft: ctx.accounts.mint.key(),
+        xid: es_wallet.xid
     });
+
     Ok(())
 }

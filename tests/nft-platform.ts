@@ -2,22 +2,30 @@ import * as anchor from "@coral-xyz/anchor";
 import { Program } from "@coral-xyz/anchor";
 import { bs58 } from "@coral-xyz/anchor/dist/cjs/utils/bytes";
 import { getAssociatedTokenAddressSync } from "@solana/spl-token";
-import { Keypair, PublicKey } from "@solana/web3.js";
+import {
+  ComputeBudgetProgram,
+  Keypair,
+  LAMPORTS_PER_SOL,
+  PublicKey,
+  sendAndConfirmTransaction,
+  Transaction,
+} from "@solana/web3.js";
+import axios from "axios";
 import { BN } from "bn.js";
+
 import { Dudes4sale } from "../target/types/dudes4sale";
 import {
+  config as configWallet,
+  creator as creatorWallet,
+  treasury as treasuryWallet,
   wallet1,
   wallet2,
-  creator as creatorWallet,
-  config as configWallet,
-  treasury as treasuryWallet,
 } from "../wallets.json";
 
 describe("nft-platform", () => {
   // Configure the client to use the local cluster.
   // anchor.setProvider(anchor.AnchorProvider.env());
 
-  console.log("==========", configWallet);
   const walletKeypair = Keypair.fromSecretKey(bs58.decode(wallet1));
   const buyerWallet = Keypair.fromSecretKey(bs58.decode(wallet2));
   const config = Keypair.fromSecretKey(bs58.decode(configWallet));
@@ -35,10 +43,10 @@ describe("nft-platform", () => {
   anchor.setProvider(provider);
   const program = anchor.workspace.Dudes4sale as Program<Dudes4sale>;
 
-  //const umi = createUmi("https://api.devnet.solana.com")
-  //  .use(dasApi())
-  //  .use(walletAdapterIdentity(wallet))
-  //  .use(mplTokenMetadata());
+  // const umi = createUmi("https://api.devnet.solana.com")
+  //   .use(dasApi())
+  //   .use(walletAdapterIdentity(wallet))
+  //   .use(mplTokenMetadata());
 
   it("Make bid", async () => {
     const bidder = walletKeypair.publicKey;
@@ -73,16 +81,16 @@ describe("nft-platform", () => {
     console.log("creator", creator.publicKey.toString());
     console.log("marketplaceConfig", config.publicKey.toString());
     const nftMint = new PublicKey(
-      "4wzRryFcNZWHUq9pMhk5DebdaC2gjR9SQeoNSxQFF2hD"
+      "CQZVzEQt5GxmFwjMyBU1jVCgEc16r1ZZHPGQUndH1Nwv"
     );
 
     const [nftState] = PublicKey.findProgramAddressSync(
       [Buffer.from("nft_state"), nftMint.toBuffer()],
       program.programId
     );
-    //const [nftState] = PublicKey.findProgramAddressSync(
-    //  [Buffer.from("nft_state"), Buffer.from(nftMint)],
-    //  program.programId
+    // const [nftState] = PublicKey.findProgramAddressSync(
+    //   [Buffer.from("nft_state"), Buffer.from(nftMint)],
+    //   program.programId
     //);
     console.log(nftState);
     const tx = await program.methods
@@ -90,10 +98,11 @@ describe("nft-platform", () => {
       .accounts({
         signer: wallet.publicKey,
         mint: new PublicKey(nftMint),
-        nftState: nftState,
+        nftState,
+        esWallet: new PublicKey("6S1q38VXRJqCgKdPyY4wrb65YpBcWto4sf8nQk2kwygK"),
         treasury: treasury.publicKey,
         seller: buyerWallet.publicKey,
-        kol: creator.publicKey,
+        kol: new PublicKey("DYRvF8zZsUbjEVcpEoM1SwC18DTZKFjPrQHA8JVUfwPq"),
         marketplaceConfig: config.publicKey,
       })
       .signers([])
@@ -125,10 +134,24 @@ describe("nft-platform", () => {
       uri: `http://metadata.dtc67.com/${nftMint.publicKey.toString()}/token_meta.json`,
     };
 
+    const xidBn = new BN("1120502113425952770");
+
+    const xid = 1120502113425952770n;
+
+    const seedBuffer = Buffer.alloc(8);
+    seedBuffer.writeBigUInt64LE(xid);
+    const [esWallet] = PublicKey.findProgramAddressSync(
+      [Buffer.from("escorw_wallet"), seedBuffer],
+      program.programId
+    );
+
     console.log("nft_state", nftState.toString());
     console.log("nft_wallet", nftWallet.toString());
     console.log("nft_mint", nftMint.publicKey.toString());
     console.log("minter", wallet.publicKey.toString());
+    console.log("esWallet", esWallet.toString());
+    console.log("config", config.publicKey.toString());
+    console.log("programData", programDataAddress.toString());
 
     const tx = await program.methods
       .mintNft(
@@ -136,13 +159,14 @@ describe("nft-platform", () => {
         metadata.symbol,
         metadata.uri,
         price,
-        creator.publicKey
+        new BN("1120502113425952770")
       )
       .accounts({
         signer: wallet.publicKey,
         mint: nftMint.publicKey,
         nftState: nftState,
         nftWallet: nftWallet,
+        esWallet: new PublicKey("6S1q38VXRJqCgKdPyY4wrb65YpBcWto4sf8nQk2kwygK"),
         marketplaceConfig: config.publicKey,
         programData: programDataAddress,
       })
@@ -157,9 +181,42 @@ describe("nft-platform", () => {
     });
     console.log("info", info);
   });
-  it("Generate key", async () => {
-    const key = Keypair.generate();
-    console.log(bs58.encode(key.secretKey));
+  it("initialize escrow", async () => {
+    const xid = 1120502113425952770n;
+
+    const seedBuffer = Buffer.alloc(8);
+    seedBuffer.writeBigUInt64LE(xid);
+    const [esWallet] = PublicKey.findProgramAddressSync(
+      [Buffer.from("escorw_wallet"), seedBuffer],
+      program.programId
+    );
+    console.log(esWallet);
+
+    const [tempAuthority] = PublicKey.findProgramAddressSync(
+      [
+        Buffer.from("escorw_wallet"),
+        seedBuffer,
+        Buffer.from("escorw_wallet_authority"),
+      ],
+      program.programId
+    );
+    //#[constant]
+    // pub const SEED_ESCROW_WALLET: &[u8] = b"escorw_wallet";
+    //
+    //#[constant]
+    // pub const SEED_ESCROW_WALLET_AUTHORITY: &[u8] =
+    // b"escorw_wallet_authority";
+    console.log("escrow wallet", tempAuthority.toString());
+    const tx = await program.methods
+      .initializeEscrowWallet(new BN("1120502113425952770"))
+      .accounts({
+        signer: wallet.publicKey,
+        esWallet,
+        tempAuthority,
+      })
+      .signers([])
+      .rpc();
+    console.log(`✅ Finished! ${tx}`);
   });
 
   it("full flow mint", async () => {
@@ -189,5 +246,222 @@ describe("nft-platform", () => {
       .signers([config])
       .rpc({ skipPreflight: false });
     console.log(`✅ Finished! ${tx}`);
+  });
+
+  it("integrate with api", async () => {
+    interface KolsResponse {
+      id: string;
+      register_date: string;
+      followers_count: number;
+      score: number;
+    }
+
+    const apiUrl = "https://api.dtc67.com";
+    //const apiUrl = "http://localhost:8080";
+
+    async function fetchKOLs(
+      last_id: string = "",
+      limit: number = 100
+    ): Promise<Array<KolsResponse>> {
+      const { data } = await axios.get(`${apiUrl}/api/v1/kols`, {
+        params: {
+          limit,
+          last_id,
+        },
+      });
+      console.log(data.data);
+      return data.data;
+    }
+
+    interface TokenMetaResponse {
+      symbol: string;
+      name: string;
+      uri: string;
+    }
+
+    interface TokenMetatRequest {
+      nft: string;
+      xid: string;
+      description: string;
+    }
+
+    // @ts-ignore
+    async function createTokenMeta(
+      req: TokenMetatRequest
+    ): Promise<TokenMetaResponse> {
+      const { data } = await axios.post(`${apiUrl}/api/v1/token_meta`, req, {
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+
+      return data.data;
+    }
+
+    function calculateYearsSince(dateString: string) {
+      const registerDate = new Date(dateString);
+      const now = new Date();
+
+      let years = now.getFullYear() - registerDate.getFullYear();
+
+      // Adjust if the current month/day is before the registration month/day
+      if (
+        now.getMonth() < registerDate.getMonth() ||
+        (now.getMonth() === registerDate.getMonth() &&
+          now.getDate() < registerDate.getDate())
+      ) {
+        years--;
+      }
+
+      return years;
+    }
+
+    async function main() {
+      const result = await fetchKOLs("1012054435", 70);
+      console.log(result.length);
+      const nfts = result.map(
+        ({ register_date, id, score, followers_count }) => {
+          const yearsSinceRegistration = calculateYearsSince(register_date);
+          const bonus = yearsSinceRegistration >= 4 ? 1 : 0;
+          const nftPrice = followers_count * 0.0000001 + bonus + score * 0.001;
+
+          console.log("Years since registration:", yearsSinceRegistration);
+          console.log("Bonus:", bonus);
+          console.log("NFT Price:", nftPrice);
+          let mintRequest: MintRequest = {
+            xid: id,
+            price: Math.floor(nftPrice * LAMPORTS_PER_SOL).toString(),
+          };
+          console.log(mintRequest); // Logs: "Async operation complete!"
+          return mintRequest;
+        }
+      );
+      let chunks: Array<any> = [];
+      let chunkSize = 10;
+      for (let i = 0; i < nfts.length; i += chunkSize) {
+        chunks.push(nfts.slice(i, i + chunkSize));
+      }
+
+      for (let i = 0; i < chunks.length; i++) {
+        const promises = chunks[i].map((a: any) => mint(a));
+        await Promise.all(promises);
+        await sleep(20000); // Sleep for 5000 milliseconds (5 seconds)
+      }
+      console.log("After async operation");
+    }
+
+    function sleep(ms: number): Promise<void> {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    interface MintRequest {
+      price: string;
+      xid: string;
+    }
+    //@ts-ignore
+    async function mint({ price: p, xid }: MintRequest) {
+      const price = new BN(p);
+      const nftMint = Keypair.generate();
+
+      const [nftState] = PublicKey.findProgramAddressSync(
+        [Buffer.from("nft_state"), nftMint.publicKey.toBuffer()],
+        program.programId
+      );
+      const nftWallet = getAssociatedTokenAddressSync(
+        nftMint.publicKey,
+        nftState,
+        true
+      );
+
+      const programDataAddress = PublicKey.findProgramAddressSync(
+        [program.programId.toBytes()],
+        new anchor.web3.PublicKey("BPFLoaderUpgradeab1e11111111111111111111111")
+      )[0];
+
+      const { name, symbol, uri }: TokenMetaResponse = await createTokenMeta({
+        nft: nftMint.publicKey.toString(),
+        xid,
+        description: "this is the first generation",
+      });
+      console.log(name, symbol, uri);
+
+      console.log("nft_state", nftState.toString());
+      console.log("nft_wallet", nftWallet.toString());
+      console.log("nft_mint", nftMint.publicKey.toString());
+      console.log("minter", wallet.publicKey.toString());
+      const numericString = xid;
+      const bigIntValue = BigInt(numericString);
+
+      const seedBuffer = Buffer.alloc(8);
+      seedBuffer.writeBigUInt64LE(bigIntValue);
+      const [esWallet] = PublicKey.findProgramAddressSync(
+        [Buffer.from("escorw_wallet"), seedBuffer],
+        program.programId
+      );
+      const extraComputeUnitsIx = ComputeBudgetProgram.setComputeUnitPrice({
+        microLamports: 400000, // additional compute units to request
+      });
+
+      // const [tempAuthority] = PublicKey.findProgramAddressSync(
+      //   [
+      //     Buffer.from("escorw_wallet"),
+      //     seedBuffer,
+      //     Buffer.from("escorw_wallet_authority"),
+      //   ],
+      //   program.programId
+      //);
+      // console.log("escrow wallet", tempAuthority.toString());
+      // try {
+      //   const tx1 = await program.methods
+      //     .initializeEscrowWallet(new BN(xid))
+      //     .accounts({
+      //       signer: wallet.publicKey,
+      //       esWallet,
+      //       tempAuthority,
+      //     })
+      //     .signers([])
+      //     .rpc();
+      //   console.log(`✅ Finished escrow! ${tx1}`);
+      // } catch (err) {
+      //   console.log("failed", xid);
+      // }
+      console.log("nft_state", nftState.toString());
+      console.log("nft_wallet", nftWallet.toString());
+      console.log("nft_mint", nftMint.publicKey.toString());
+      console.log("minter", wallet.publicKey.toString());
+      console.log("esWallet", esWallet.toString());
+      console.log("config", config.publicKey.toString());
+      console.log("programData", programDataAddress.toString());
+      const transaction = new Transaction();
+      transaction.add(extraComputeUnitsIx);
+
+      const instr = await program.methods
+        .mintNft(name, symbol.toString(), uri, price, new BN(xid))
+        .accounts({
+          signer: wallet.publicKey,
+          mint: nftMint.publicKey,
+          nftState: nftState,
+          nftWallet: nftWallet,
+          esWallet,
+          marketplaceConfig: config.publicKey,
+          programData: programDataAddress,
+        })
+        .instruction();
+      transaction.add(instr);
+
+      const computeUnitInstruction = ComputeBudgetProgram.setComputeUnitLimit({
+        units: 4000000,
+      });
+
+      transaction.add(computeUnitInstruction);
+
+      const tx = await sendAndConfirmTransaction(connection, transaction, [
+        buyerWallet,
+        nftMint,
+      ]);
+
+      console.log(`✅ Finished escrow! ${tx}`);
+    }
+    await main();
   });
 });

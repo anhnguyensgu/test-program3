@@ -9,3 +9,9 @@ pub const SEED_NFT_STATE: &[u8] = b"nft_state";
 #[constant]
 pub const SEED_WALLET: &[u8] = b"wallet";
 
+#[constant]
+pub const SEED_ESCROW_WALLET: &[u8] = b"escorw_wallet";
+
+#[constant]
+pub const SEED_ESCROW_WALLET_AUTHORITY: &[u8] = b"escorw_wallet_authority";
+

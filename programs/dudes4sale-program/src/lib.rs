@@ -43,7 +43,7 @@ pub mod dudes4sale {
         nft_symbol: String,
         nft_uri: String,
         price: u64,
-        kol: Pubkey,
+        kol: u64,
     ) -> Result<()> {
         instructions::mint_nft(ctx, nft_name, nft_symbol, nft_uri, price, kol)
     }
@@ -54,5 +54,9 @@ pub mod dudes4sale {
 
     pub fn make_bid(ctx: Context<MakeBid>, amount: u64, expiry: u64) -> Result<()> {
         instructions::make_bid(ctx, amount, expiry)
+    }
+
+    pub fn initialize_escrow_wallet(ctx: Context<InitializeEscrowWallet>, kol_xid: u64) -> Result<()> {
+        instructions::initialize_escrow_wallet(ctx, kol_xid)
     }
 }
