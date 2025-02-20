@@ -56,7 +56,17 @@ pub mod dudes4sale {
         instructions::make_bid(ctx, amount, expiry)
     }
 
-    pub fn initialize_escrow_wallet(ctx: Context<InitializeEscrowWallet>, kol_xid: u64) -> Result<()> {
+    pub fn initialize_escrow_wallet(
+        ctx: Context<InitializeEscrowWallet>,
+        kol_xid: u64,
+    ) -> Result<()> {
         instructions::initialize_escrow_wallet(ctx, kol_xid)
+    }
+
+    pub fn withdraw_escrow_wallet(ctx: Context<WithdrawEscrowWallet>, kol_xid: u64) -> Result<()> {
+        instructions::withdraw_escrow_wallet(ctx, kol_xid)
+    }
+    pub fn lock_curve(ctx: Context<LockCurve>) -> Result<()> {
+        instructions::lock_curve(ctx)
     }
 }

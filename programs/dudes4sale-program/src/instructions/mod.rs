@@ -12,3 +12,4 @@ pub use config::*;
 pub use bid::*;
 pub use buy::*;
 pub use escrow_wallet::*;
+pub use lock_curve::*;

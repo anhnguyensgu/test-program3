@@ -10,4 +10,6 @@ pub enum PermissionError {
     NftLocked,
     #[msg("Escrow Wallet Unanthorized")]
     EscrowWalletUnauthorized,
+    #[msg("Escrow Wallet Verified")]
+    EscrowWalletVerified,
 }

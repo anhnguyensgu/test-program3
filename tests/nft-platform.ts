@@ -208,7 +208,7 @@ describe("nft-platform", () => {
     // b"escorw_wallet_authority";
     console.log("escrow wallet", tempAuthority.toString());
     const tx = await program.methods
-      .initializeEscrowWallet(new BN("1120502113425952770"))
+      .withdrawEscrowWallet(new BN("1120502113425952770"))
       .accounts({
         signer: wallet.publicKey,
         esWallet,
