@@ -15,6 +15,7 @@ use crate::{
 };
 
 #[derive(Accounts)]
+#[instruction(xid: u64)]
 pub struct BuyNft<'info> {
     #[account(mut)]
     pub signer: Signer<'info>,
@@ -61,12 +62,15 @@ pub struct BuyNft<'info> {
     pub rent: Sysvar<'info, Rent>,
 }
 
-pub fn buy_nft(ctx: Context<BuyNft>) -> Result<()> {
-    if ctx.accounts.nft_state.locked == 1 {
-        return Err(error::PermissionError::NftLocked.into());
+pub fn buy_nft(ctx: Context<BuyNft>, xid: u64) -> Result<()> {
+    if ctx.accounts.nft_state.kol != xid {
+        return Err(error::PermissionError::EscrowWalletUnauthorized.into());
     }
 
     let es_wallet = ctx.accounts.es_wallet.load()?;
+    if es_wallet.xid != ctx.accounts.nft_state.kol {
+        return Err(error::PermissionError::EscrowWalletUnauthorized.into());
+    }
 
     if matches!(es_wallet.verified, 1) && es_wallet.linked_wallet.key() != ctx.accounts.kol.key() {
         return Err(error::PermissionError::EscrowWalletUnauthorized.into());
@@ -76,14 +80,21 @@ pub fn buy_nft(ctx: Context<BuyNft>) -> Result<()> {
         return Err(error::PermissionError::EscrowWalletUnauthorized.into());
     }
 
-    let Some(profit) = ctx
-        .accounts
-        .nft_state
-        .price
-        .checked_sub(ctx.accounts.nft_state.last_price)
-    else {
+    let mut current_price = ctx.accounts.nft_state.price;
+    let mut locked = ctx.accounts.nft_state.locked;
+
+    if ctx.accounts.nft_state.locked == 1 {
+        let Some(price_for_buy_now) = current_price.checked_mul(3) else {
+            return Err(MathError::MulError.into());
+        };
+        current_price = price_for_buy_now;
+        locked = 0;
+    }
+
+    let Some(profit) = current_price.checked_sub(ctx.accounts.nft_state.last_price) else {
         return Err(MathError::SubError.into());
     };
+
     let platform_fee = percentage(
         profit,
         ctx.accounts.marketplace_config.platform_share.into(),
@@ -122,16 +133,19 @@ pub fn buy_nft(ctx: Context<BuyNft>) -> Result<()> {
         ctx.accounts.nft_state.price,
         ctx.accounts.marketplace_config.next_curve.into(),
     )?;
+    ctx.accounts.nft_state.locked = locked;
 
     emit!(NftBought {
-        locked: ctx.accounts.nft_state.locked,
+        locked,
         price: ctx.accounts.nft_state.price,
         last_price,
         seller,
         buyer: ctx.accounts.nft_state.owner,
         kol: ctx.accounts.kol.key(),
         nft: ctx.accounts.mint.key(),
-        xid: es_wallet.xid
+        xid: es_wallet.xid,
+        kol_profit: kol_fee,
+        owner_profit: owner_fee,
     });
 
     Ok(())

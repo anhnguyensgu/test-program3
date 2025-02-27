@@ -5,6 +5,7 @@ pub mod accept_bid;
 pub mod lock_curve;
 pub mod buy;
 pub mod escrow_wallet;
+pub mod migrate_escrow_wallet;
 
 pub use nft::*;
 //pub use accept_bid::*;

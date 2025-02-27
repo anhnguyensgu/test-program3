@@ -19,7 +19,9 @@ pub struct NftBought {
     pub buyer: Pubkey,
     pub kol: Pubkey,
     pub nft: Pubkey,
-    pub xid: u64
+    pub xid: u64,
+    pub kol_profit: u64,
+    pub owner_profit: u64,
 }
 
 #[event]
