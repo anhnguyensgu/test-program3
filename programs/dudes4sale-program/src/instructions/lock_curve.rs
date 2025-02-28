@@ -1,6 +1,5 @@
 use crate::{
-    constants::SEED_NFT_STATE, curve_state::CurveState, events::nft::NftLocked, math,
-    PlatformConfig,
+    constants::SEED_NFT_STATE, curve_state::CurveState, error, events::nft::NftLocked, math, PlatformConfig
 };
 use anchor_lang::{
     prelude::*,
@@ -35,6 +34,9 @@ pub struct LockCurve<'info> {
 
 pub fn lock_curve(ctx: Context<LockCurve>) -> Result<()> {
     //update locked state
+    if ctx.accounts.curve_state.locked == 1 {
+        return Err(error::PermissionError::NftLocked.into())
+    }
     ctx.accounts.curve_state.locked = 1;
 
     //transfer sol as lock fee
@@ -59,7 +61,7 @@ pub fn lock_curve(ctx: Context<LockCurve>) -> Result<()> {
 }
 
 #[derive(Accounts)]
-pub struct UnLockCurve<'info> {
+pub struct UnlockCurve<'info> {
     #[account(mut, address = curve_state.owner)]
     pub signer: Signer<'info>,
     /// CHECK: checked by us
@@ -72,38 +74,15 @@ pub struct UnLockCurve<'info> {
         bump,
     )]
     pub curve_state: Account<'info, CurveState>,
-
-    #[account(
-        mut,
-        address = marketplace_config.treasury
-    )]
-    pub treasury: SystemAccount<'info>,
-
-    pub marketplace_config: Box<Account<'info, PlatformConfig>>,
     pub system_program: Program<'info, System>,
     pub rent: Sysvar<'info, Rent>,
 }
 
-pub fn unlock_curve(ctx: Context<LockCurve>) -> Result<()> {
+pub fn unlock_curve(ctx: Context<UnlockCurve>) -> Result<()> {
     //update locked state
     ctx.accounts.curve_state.locked = 0;
-
-    //transfer sol as lock fee
-    let amount = math::percentage(
-        ctx.accounts.curve_state.price,
-        ctx.accounts.marketplace_config.lock_curve_fee.into(),
-    )?;
-
-    let cpi_accounts = Transfer {
-        from: ctx.accounts.signer.to_account_info(),
-        to: ctx.accounts.treasury.to_account_info(),
-    };
-
-    let cpi_program = ctx.accounts.system_program.to_account_info();
-    let cpi_context = CpiContext::new(cpi_program, cpi_accounts);
-    transfer(cpi_context, amount)?;
     emit!(NftLocked {
-        locked: 1,
+        locked: 0,
         nft: ctx.accounts.nft.key()
     });
     Ok(())

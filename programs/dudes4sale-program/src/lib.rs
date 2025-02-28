@@ -48,8 +48,8 @@ pub mod dudes4sale {
         instructions::mint_nft(ctx, nft_name, nft_symbol, nft_uri, price, kol)
     }
 
-    pub fn buy(ctx: Context<BuyNft>) -> Result<()> {
-        instructions::buy_nft(ctx)
+    pub fn buy(ctx: Context<BuyNft>, kol_xid: u64) -> Result<()> {
+        instructions::buy_nft(ctx, kol_xid)
     }
 
     pub fn make_bid(ctx: Context<MakeBid>, amount: u64, expiry: u64) -> Result<()> {
@@ -66,7 +66,12 @@ pub mod dudes4sale {
     pub fn withdraw_escrow_wallet(ctx: Context<WithdrawEscrowWallet>, kol_xid: u64) -> Result<()> {
         instructions::withdraw_escrow_wallet(ctx, kol_xid)
     }
+
     pub fn lock_curve(ctx: Context<LockCurve>) -> Result<()> {
         instructions::lock_curve(ctx)
+    }
+
+    pub fn unlock_curve(ctx: Context<UnlockCurve>) -> Result<()> {
+        instructions::unlock_curve(ctx)
     }
 }

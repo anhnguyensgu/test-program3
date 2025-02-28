@@ -31,6 +31,8 @@ describe("nft-platform", () => {
   const config = Keypair.fromSecretKey(bs58.decode(configWallet));
   const treasury = Keypair.fromSecretKey(bs58.decode(treasuryWallet));
   const creator = Keypair.fromSecretKey(bs58.decode(creatorWallet));
+  console.log("treasury", treasury.publicKey.toString());
+  console.log("config", config.publicKey.toString());
 
   const wallet = new anchor.Wallet(buyerWallet);
   const connection = new anchor.web3.Connection(
@@ -81,7 +83,16 @@ describe("nft-platform", () => {
     console.log("creator", creator.publicKey.toString());
     console.log("marketplaceConfig", config.publicKey.toString());
     const nftMint = new PublicKey(
-      "CQZVzEQt5GxmFwjMyBU1jVCgEc16r1ZZHPGQUndH1Nwv"
+      "4RYeyRafdQbrYE9VwVkXwGMo4DA5gSixpvk6BTPhy1WU"
+    );
+
+    const xid = 1120502113425952770n;
+
+    const seedBuffer = Buffer.alloc(8);
+    seedBuffer.writeBigUInt64LE(xid);
+    const [esWallet] = PublicKey.findProgramAddressSync(
+      [Buffer.from("escorw_wallet"), seedBuffer],
+      program.programId
     );
 
     const [nftState] = PublicKey.findProgramAddressSync(
@@ -111,7 +122,7 @@ describe("nft-platform", () => {
     console.log(`✅ Finished! ${tx}`);
   });
   it("Mint nft", async () => {
-    const price = new BN(1000000000);
+    const price = new BN(10000000);
     const nftMint = Keypair.generate();
 
     const [nftState] = PublicKey.findProgramAddressSync(
@@ -129,8 +140,8 @@ describe("nft-platform", () => {
     )[0];
 
     const metadata = {
-      name: "dtc lgbt",
-      symbol: "DTC",
+      name: "Thang gay lgbt",
+      symbol: "SKY",
       uri: `http://metadata.dtc67.com/${nftMint.publicKey.toString()}/token_meta.json`,
     };
 
@@ -166,7 +177,7 @@ describe("nft-platform", () => {
         mint: nftMint.publicKey,
         nftState: nftState,
         nftWallet: nftWallet,
-        esWallet: new PublicKey("6S1q38VXRJqCgKdPyY4wrb65YpBcWto4sf8nQk2kwygK"),
+        esWallet,
         marketplaceConfig: config.publicKey,
         programData: programDataAddress,
       })
@@ -181,8 +192,10 @@ describe("nft-platform", () => {
     });
     console.log("info", info);
   });
+
+  it("test abc", async () => {});
   it("initialize escrow", async () => {
-    const xid = 1120502113425952770n;
+    const xid = 1085174548096376832n;
 
     const seedBuffer = Buffer.alloc(8);
     seedBuffer.writeBigUInt64LE(xid);
@@ -190,7 +203,6 @@ describe("nft-platform", () => {
       [Buffer.from("escorw_wallet"), seedBuffer],
       program.programId
     );
-    console.log(esWallet);
 
     const [tempAuthority] = PublicKey.findProgramAddressSync(
       [
@@ -200,15 +212,11 @@ describe("nft-platform", () => {
       ],
       program.programId
     );
-    //#[constant]
-    // pub const SEED_ESCROW_WALLET: &[u8] = b"escorw_wallet";
-    //
-    //#[constant]
-    // pub const SEED_ESCROW_WALLET_AUTHORITY: &[u8] =
-    // b"escorw_wallet_authority";
+    console.log(tempAuthority);
+    console.log(esWallet);
     console.log("escrow wallet", tempAuthority.toString());
     const tx = await program.methods
-      .withdrawEscrowWallet(new BN("1120502113425952770"))
+      .withdrawEscrowWallet(new BN("1085174548096376832"))
       .accounts({
         signer: wallet.publicKey,
         esWallet,
@@ -317,7 +325,7 @@ describe("nft-platform", () => {
     }
 
     async function main() {
-      const result = await fetchKOLs("1012054435", 70);
+      const result = await fetchKOLs("1085174548096376831", 1);
       console.log(result.length);
       const nfts = result.map(
         ({ register_date, id, score, followers_count }) => {
@@ -402,29 +410,31 @@ describe("nft-platform", () => {
         microLamports: 400000, // additional compute units to request
       });
 
-      // const [tempAuthority] = PublicKey.findProgramAddressSync(
-      //   [
-      //     Buffer.from("escorw_wallet"),
-      //     seedBuffer,
-      //     Buffer.from("escorw_wallet_authority"),
-      //   ],
-      //   program.programId
+      //const [tempAuthority] = PublicKey.findProgramAddressSync(
+      //  [
+      //    Buffer.from("escorw_wallet"),
+      //    seedBuffer,
+      //    Buffer.from("escorw_wallet_authority"),
+      //  ],
+      //  program.programId
       //);
-      // console.log("escrow wallet", tempAuthority.toString());
-      // try {
-      //   const tx1 = await program.methods
-      //     .initializeEscrowWallet(new BN(xid))
-      //     .accounts({
-      //       signer: wallet.publicKey,
-      //       esWallet,
-      //       tempAuthority,
-      //     })
-      //     .signers([])
-      //     .rpc();
-      //   console.log(`✅ Finished escrow! ${tx1}`);
-      // } catch (err) {
-      //   console.log("failed", xid);
-      // }
+      //console.log("escrow wallet", tempAuthority.toString());
+      //try {
+      //  const tx1 = await program.methods
+      //    .initializeEscrowWallet(new BN(xid))
+      //    .accounts({
+      //      signer: wallet.publicKey,
+      //      esWallet,
+      //      tempAuthority,
+      //    })
+      //    .signers([])
+      //    .rpc();
+      //  console.log(`✅ Finished escrow! ${tx1}`);
+      //} catch (err) {
+      //  console.log("failed", xid);
+      //}
+      //
+      //minttt
       console.log("nft_state", nftState.toString());
       console.log("nft_wallet", nftWallet.toString());
       console.log("nft_mint", nftMint.publicKey.toString());

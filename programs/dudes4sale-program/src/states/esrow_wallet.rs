@@ -10,9 +10,11 @@ pub struct EscrowAccount {
     /// Once claimed, this stores the user’s wallet.
     pub linked_wallet: Pubkey,
     pub verified: u8,
-    pub _padding: [u8;7],
+    pub _padding_verified: [u8; 7],
+    //pub ulid: [u8; 16],
+    //pub _padding: [u8; 32],
 }
 
 impl EscrowAccount {
-    pub const LEN: usize = 8 + 8 + 32 + 32 + 8;
+    pub const LEN: usize = 8 + 8 + 32 + 32 + 8 + 16 + 32;
 }

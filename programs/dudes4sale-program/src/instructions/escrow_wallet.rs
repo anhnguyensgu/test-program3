@@ -1,6 +1,7 @@
 use crate::{
     constants::{SEED_ESCROW_WALLET, SEED_ESCROW_WALLET_AUTHORITY},
     error::PermissionError,
+    events::escrow_wallet::EscrowWalletClaim,
     states::esrow_wallet::EscrowAccount,
 };
 use anchor_lang::{
@@ -15,7 +16,7 @@ pub struct InitializeEscrowWallet<'info> {
     pub signer: Signer<'info>,
 
     #[account(
-        init,
+        init_if_needed,
         payer = signer,
         space = EscrowAccount::LEN,
         seeds = [SEED_ESCROW_WALLET, &kol_xid.to_le_bytes()],
@@ -73,6 +74,9 @@ pub fn withdraw_escrow_wallet(ctx: Context<WithdrawEscrowWallet>, kol_xid: u64) 
     if wallet.verified == 1 {
         return Err(PermissionError::EscrowWalletVerified.into());
     }
+    //if wallet.ulid != ulid.as_bytes() {
+    //    return Err(PermissionError::EscrowWalletVerified.into());
+    //}
     let escrow_lamports = **ctx.accounts.temp_authority.lamports.borrow();
     let ix = transfer(
         &ctx.accounts.temp_authority.key(),
@@ -98,5 +102,11 @@ pub fn withdraw_escrow_wallet(ctx: Context<WithdrawEscrowWallet>, kol_xid: u64) 
     wallet.xid = kol_xid;
     wallet.linked_wallet = ctx.accounts.signer.key();
     wallet.verified = 1;
+    emit!(EscrowWalletClaim {
+        temp_authority: ctx.accounts.temp_authority.key(),
+        wallet: ctx.accounts.signer.key(),
+        xid: kol_xid,
+        amount: escrow_lamports,
+    });
     Ok(())
 }
