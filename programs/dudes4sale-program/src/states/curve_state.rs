@@ -7,6 +7,7 @@ pub struct CurveState {
     pub last_price: u64,
     pub owner: Pubkey,
     pub kol: u64,
+    pub expiry: i64,
     pub _reserved: [u8; 32],
 }
 
@@ -15,7 +16,7 @@ impl CurveState {
     + 1  // locked
     + 8  // price
     + 8  // last_price
-    + 32 // reserved space
+    + 32 // owner space
     + 32 // reserved space
     + 32 // reserved space
     + 32; // reserved space
