@@ -50,6 +50,36 @@ describe("nft-platform", () => {
   //   .use(walletAdapterIdentity(wallet))
   //   .use(mplTokenMetadata());
 
+  it("lock curve", async () => {
+    console.log("buyerWallet", buyerWallet.publicKey.toString());
+    console.log("treasury", treasury.publicKey.toString());
+    console.log("seller", walletKeypair.publicKey.toString());
+    console.log("creator", creator.publicKey.toString());
+    console.log("marketplaceConfig", config.publicKey.toString());
+    const nftMint = new PublicKey(
+      "HhRo8Zfe4ycgfQbFBDDvRZpHo2waP1q35Vci8aLDYSCu"
+    );
+
+    const [nftState] = PublicKey.findProgramAddressSync(
+      [Buffer.from("nft_state"), nftMint.toBuffer()],
+      program.programId
+    );
+    console.log(nftState);
+    const tx = await program.methods
+      .lockCurve()
+      .accounts({
+        signer: wallet.publicKey,
+        nft: new PublicKey(nftMint),
+        curveState: nftState,
+        treasury: treasury.publicKey,
+        marketplaceConfig: config.publicKey,
+      })
+      .signers([buyerWallet])
+      .rpc();
+
+    console.log(`✅ Finished! ${tx}`);
+  });
+
   it("Make bid", async () => {
     const bidder = walletKeypair.publicKey;
     const bidLockWallet = new anchor.web3.PublicKey(
@@ -83,10 +113,10 @@ describe("nft-platform", () => {
     console.log("creator", creator.publicKey.toString());
     console.log("marketplaceConfig", config.publicKey.toString());
     const nftMint = new PublicKey(
-      "4RYeyRafdQbrYE9VwVkXwGMo4DA5gSixpvk6BTPhy1WU"
+      "HhRo8Zfe4ycgfQbFBDDvRZpHo2waP1q35Vci8aLDYSCu"
     );
 
-    const xid = 1120502113425952770n;
+    const xid = 101144256n;
 
     const seedBuffer = Buffer.alloc(8);
     seedBuffer.writeBigUInt64LE(xid);
@@ -105,18 +135,18 @@ describe("nft-platform", () => {
     //);
     console.log(nftState);
     const tx = await program.methods
-      .buy()
+      .buy(new BN("101144256"))
       .accounts({
         signer: wallet.publicKey,
         mint: new PublicKey(nftMint),
         nftState,
-        esWallet: new PublicKey("6S1q38VXRJqCgKdPyY4wrb65YpBcWto4sf8nQk2kwygK"),
+        esWallet,
         treasury: treasury.publicKey,
         seller: buyerWallet.publicKey,
-        kol: new PublicKey("DYRvF8zZsUbjEVcpEoM1SwC18DTZKFjPrQHA8JVUfwPq"),
+        kol: new PublicKey("CdWuM5sZVENz4wCFD8iRCgEJJAZH3g8aBR6aw82eRn9M"),
         marketplaceConfig: config.publicKey,
       })
-      .signers([])
+      .signers([buyerWallet])
       .rpc();
 
     console.log(`✅ Finished! ${tx}`);

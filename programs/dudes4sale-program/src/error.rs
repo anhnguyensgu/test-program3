@@ -6,8 +6,10 @@ pub enum PermissionError {
     NoSlotLeft,
     #[msg("Not have permission")]
     NotHavePermission,
-    #[msg("Nft locked")]
+    #[msg("Nft already locked")]
     NftLocked,
+    #[msg("Nft already unlocked")]
+    NftUnlocked,
     #[msg("Escrow Wallet Unanthorized")]
     EscrowWalletUnauthorized,
     #[msg("Escrow Wallet Verified")]

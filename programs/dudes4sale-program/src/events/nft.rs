@@ -28,4 +28,5 @@ pub struct NftBought {
 pub struct NftLocked {
     pub locked: u8,
     pub nft: Pubkey,
+    pub expiry: i64,
 }
