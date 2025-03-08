@@ -1,6 +1,7 @@
 import * as anchor from "@coral-xyz/anchor";
 import { Program } from "@coral-xyz/anchor";
 import { bs58 } from "@coral-xyz/anchor/dist/cjs/utils/bytes";
+import { lamports } from "@metaplex-foundation/umi";
 import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 import {
   ComputeBudgetProgram,
@@ -80,32 +81,152 @@ describe("nft-platform", () => {
     console.log(`✅ Finished! ${tx}`);
   });
 
+  it("cancel bid", async () => {
+    let nft = new anchor.web3.PublicKey(
+      "HhRo8Zfe4ycgfQbFBDDvRZpHo2waP1q35Vci8aLDYSCu"
+    );
+    const [bidEscrow] = PublicKey.findProgramAddressSync(
+      [
+        Buffer.from("dudebid"),
+        nft.toBuffer(),
+        walletKeypair.publicKey.toBuffer(),
+        Buffer.from("dudebid_escrow"),
+      ],
+      program.programId
+    );
+    const tx = await program.methods
+      .cancelBid()
+      .accounts({
+        bidder: walletKeypair.publicKey,
+        nft,
+        bidData: new anchor.web3.PublicKey(
+          "299jY7L9wMoJyKk4iBD373SgrDZnWu9CZzBud5gjMCHe"
+        ),
+        bidEscrow,
+        treasury: treasury.publicKey,
+        marketplaceConfig: config.publicKey,
+      })
+      .signers([walletKeypair])
+      .rpc();
+
+    console.log(tx);
+  });
   it("Make bid", async () => {
-    const bidder = walletKeypair.publicKey;
-    const bidLockWallet = new anchor.web3.PublicKey(
-      "7pr7t6PRi2SxRL85KogqUqQ6ppiKP7iDsAaQhqnXWvwR"
+    let nft = new anchor.web3.PublicKey(
+      "HhRo8Zfe4ycgfQbFBDDvRZpHo2waP1q35Vci8aLDYSCu"
+    );
+    const params = {
+      amount: LAMPORTS_PER_SOL * 2,
+      expiry: new Date().getTime() / 1000 + 86400,
+    };
+    const [bidData] = PublicKey.findProgramAddressSync(
+      [
+        Buffer.from("dudebid"),
+        nft.toBuffer(),
+        walletKeypair.publicKey.toBuffer(),
+      ],
+      program.programId
     );
 
-    const params = { amount: 1_000_0000, expiry: new Date().getTime() / 1000 };
+    const [bidEscrow] = PublicKey.findProgramAddressSync(
+      [
+        Buffer.from("dudebid"),
+        nft.toBuffer(),
+        walletKeypair.publicKey.toBuffer(),
+        Buffer.from("dudebid_escrow"),
+      ],
+      program.programId
+    );
+
+    console.log("bid data", bidData.toString());
+
+    const [nftState] = PublicKey.findProgramAddressSync(
+      [Buffer.from("nft_state"), nft.toBuffer()],
+      program.programId
+    );
     const tx = await program.methods
       .makeBid(new BN(params.amount), new BN(params.expiry))
+      //.cancelBid()
       .accounts({
-        bidder,
-        nft: new anchor.web3.PublicKey(
-          "5gNgD4cY3rBb8Mmp63nswEegZ52cgjFy5SQcitLbSogv"
-        ),
-        bidderEscrowWallet: bidLockWallet,
+        bidder: walletKeypair.publicKey,
+        nft,
+        nftState,
+        bidData,
+        bidEscrow,
+        treasury: treasury.publicKey,
+        marketplaceConfig: config.publicKey,
+      })
+      .signers([walletKeypair])
+      .rpc();
+
+    console.log(tx);
+  });
+
+  it("accept bid", async () => {
+    console.log("buyerWallet", buyerWallet.publicKey.toString());
+    console.log("treasury", treasury.publicKey.toString());
+    console.log("seller", walletKeypair.publicKey.toString());
+    console.log("creator", creator.publicKey.toString());
+    console.log("marketplaceConfig", config.publicKey.toString());
+    const nftMint = new PublicKey(
+      "HhRo8Zfe4ycgfQbFBDDvRZpHo2waP1q35Vci8aLDYSCu"
+    );
+
+    const xid = 101144256n;
+
+    const seedBuffer = Buffer.alloc(8);
+    seedBuffer.writeBigUInt64LE(xid);
+    const [esWallet] = PublicKey.findProgramAddressSync(
+      [Buffer.from("escorw_wallet"), seedBuffer],
+      program.programId
+    );
+
+    const [nftState] = PublicKey.findProgramAddressSync(
+      [Buffer.from("nft_state"), nftMint.toBuffer()],
+      program.programId
+    );
+
+    const [bidData] = PublicKey.findProgramAddressSync(
+      [
+        Buffer.from("dudebid"),
+        nftMint.toBuffer(),
+        walletKeypair.publicKey.toBuffer(),
+      ],
+      program.programId
+    );
+
+    const [bidEscrow] = PublicKey.findProgramAddressSync(
+      [
+        Buffer.from("dudebid"),
+        nftMint.toBuffer(),
+        walletKeypair.publicKey.toBuffer(),
+        Buffer.from("dudebid_escrow"),
+      ],
+      program.programId
+    );
+    // const [nftState] = PublicKey.findProgramAddressSync(
+    //   [Buffer.from("nft_state"), Buffer.from(nftMint)],
+    //   program.programId
+    //);
+    console.log(nftState);
+    const tx = await program.methods
+      .acceptBid(new BN("101144256"))
+      .accounts({
+        authority: walletKeypair.publicKey,
+        nft: new PublicKey(nftMint),
+        nftState,
+        esWallet,
+        bidData,
+        bidEscrow,
+        treasury: treasury.publicKey,
+        kol: new PublicKey("CdWuM5sZVENz4wCFD8iRCgEJJAZH3g8aBR6aw82eRn9M"),
+        marketplaceConfig: config.publicKey,
       })
       .signers([])
       .rpc();
 
-    console.log(tx);
-    const balance = await anchor
-      .getProvider()
-      .connection.getBalance(bidLockWallet);
-    console.log(balance);
+    console.log(`✅ Finished! ${tx}`);
   });
-
   it("buy nft", async () => {
     console.log("buyerWallet", buyerWallet.publicKey.toString());
     console.log("treasury", treasury.publicKey.toString());
