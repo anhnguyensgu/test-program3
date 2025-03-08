@@ -20,4 +20,8 @@ impl CurveState {
     + 32 // reserved space
     + 32 // reserved space
     + 32; // reserved space
+
+    pub fn is_locked(&self) -> bool {
+        self.locked == 1
+    }
 }

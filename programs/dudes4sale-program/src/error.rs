@@ -14,4 +14,8 @@ pub enum PermissionError {
     EscrowWalletUnauthorized,
     #[msg("Escrow Wallet Verified")]
     EscrowWalletVerified,
+    #[msg("Bid Unanthorized")]
+    BidUnauthorized,
+    #[msg("Bid Expired")]
+    BidExpired,
 }

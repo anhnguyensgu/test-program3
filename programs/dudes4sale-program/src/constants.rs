@@ -2,6 +2,7 @@ use anchor_lang::prelude::*;
 
 #[constant]
 pub const SEED_BID_DATA: &[u8] = b"dudebid";
+pub const SEED_BID_ESCROW: &[u8] = b"dudebid_escrow";
 
 #[constant]
 pub const SEED_NFT_STATE: &[u8] = b"nft_state";

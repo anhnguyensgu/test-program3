@@ -13,6 +13,8 @@ declare_id!("5phLssVpj4AKu86bp6LsNJD1coQAeuo7q6cpTKBrKjJM");
 
 #[program]
 pub mod dudes4sale {
+    use crate::instructions::{accept_bid::AcceptBid, cancel_bid::CancelBid};
+
     use super::*;
 
     pub fn initialize(
@@ -52,8 +54,16 @@ pub mod dudes4sale {
         instructions::buy_nft(ctx, kol_xid)
     }
 
-    pub fn make_bid(ctx: Context<MakeBid>, amount: u64, expiry: u64) -> Result<()> {
+    pub fn make_bid(ctx: Context<MakeBid>, amount: u64, expiry: i64) -> Result<()> {
         instructions::make_bid(ctx, amount, expiry)
+    }
+
+    pub fn accept_bid(ctx: Context<AcceptBid>, xid: u64) -> Result<()> {
+        instructions::accept_bid(ctx, xid)
+    }
+
+    pub fn cancel_bid(ctx: Context<CancelBid>) -> Result<()> {
+        instructions::cancel_bid(ctx)
     }
 
     pub fn initialize_escrow_wallet(

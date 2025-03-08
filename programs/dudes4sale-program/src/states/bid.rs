@@ -12,7 +12,7 @@ pub struct BidData {
     pub authority: Pubkey,
 
     /// unix timestamp listing expires
-    pub expiry_ts: u64,
+    pub expiry: i64,
 
     ///  Unused reserved byte space for additive future changes.
     pub _reserved: [u8; 128],
