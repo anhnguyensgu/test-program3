@@ -20,6 +20,7 @@ pub struct NftBidCreated {
     pub seller: Pubkey,
     pub buyer: Pubkey,
     pub nft: Pubkey,
+    pub expiry: i64,
 }
 
 #[event]

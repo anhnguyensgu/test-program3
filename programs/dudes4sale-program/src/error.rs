@@ -18,4 +18,6 @@ pub enum PermissionError {
     BidUnauthorized,
     #[msg("Bid Expired")]
     BidExpired,
+    #[msg("Bid Invalid Price")]
+    BidInvalidPrice,
 }
