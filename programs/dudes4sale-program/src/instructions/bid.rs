@@ -57,6 +57,11 @@ pub fn make_bid(ctx: Context<MakeBid>, amount: u64, expiry: i64) -> Result<()> {
         return Err(PermissionError::NftUnlocked.into());
     }
 
+    require!(
+        ctx.accounts.nft_state.price < amount,
+        PermissionError::BidInvalidPrice
+    );
+
     //check valid wallet
     let bid_data = &mut ctx.accounts.bid_data;
     bid_data.authority = ctx.accounts.bidder.key();
@@ -78,8 +83,8 @@ pub fn make_bid(ctx: Context<MakeBid>, amount: u64, expiry: i64) -> Result<()> {
         seller: ctx.accounts.nft_state.owner.key(),
         buyer: ctx.accounts.bidder.key(),
         nft: ctx.accounts.nft.key(),
+        expiry,
     });
 
     Ok(())
 }
-
