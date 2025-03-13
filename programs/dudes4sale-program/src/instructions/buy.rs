@@ -129,10 +129,13 @@ pub fn buy_nft(ctx: Context<BuyNft>, xid: u64) -> Result<()> {
     let seller = ctx.accounts.nft_state.owner;
     ctx.accounts.nft_state.owner = ctx.accounts.signer.key();
     ctx.accounts.nft_state.last_price = ctx.accounts.nft_state.price;
-    ctx.accounts.nft_state.price += percentage(
-        ctx.accounts.nft_state.price,
+    let Some(current_price) = current_price.checked_add(percentage(
+        current_price,
         ctx.accounts.marketplace_config.next_curve.into(),
-    )?;
+    )?) else {
+        return Err(MathError::AddError.into());
+    };
+    ctx.accounts.nft_state.price = current_price;
     ctx.accounts.nft_state.locked = locked;
 
     emit!(NftBought {
