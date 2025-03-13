@@ -10,6 +10,10 @@ pub enum PermissionError {
     NftLocked,
     #[msg("Nft already unlocked")]
     NftUnlocked,
+    #[msg("Nft new price should less than the current price")]
+    NftInvalidPrice,
+    #[msg("Nft price = 0")]
+    NftZeroPrice,
     #[msg("Escrow Wallet Unanthorized")]
     EscrowWalletUnauthorized,
     #[msg("Escrow Wallet Verified")]

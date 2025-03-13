@@ -8,7 +8,8 @@ pub struct CurveState {
     pub owner: Pubkey,
     pub kol: u64,
     pub expiry: i64,
-    pub _reserved: [u8; 32],
+    pub starting_price: u64,
+    pub _reserved: [u8; 24],
 }
 
 impl CurveState {
