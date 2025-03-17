@@ -84,4 +84,7 @@ pub mod dudes4sale {
     pub fn unlock_curve(ctx: Context<UnlockCurve>) -> Result<()> {
         instructions::unlock_curve(ctx)
     }
+    pub fn edit_price(ctx: Context<EditPrice>, new_price: u64) -> Result<()> {
+        instructions::edit_price(ctx, new_price)
+    }
 }
