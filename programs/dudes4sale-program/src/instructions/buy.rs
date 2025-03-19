@@ -91,39 +91,68 @@ pub fn buy_nft(ctx: Context<BuyNft>, xid: u64) -> Result<()> {
         locked = 0;
     }
 
-    let Some(profit) = current_price.checked_sub(ctx.accounts.nft_state.last_price) else {
-        return Err(MathError::SubError.into());
-    };
+    let mut kol_fee = 0;
+    let mut owner_fee = 0;
 
-    let platform_fee = percentage(
-        profit,
-        ctx.accounts.marketplace_config.platform_share.into(),
-    )?;
-    let cpi_accounts = Transfer {
-        from: ctx.accounts.signer.to_account_info(),
-        to: ctx.accounts.treasury.to_account_info(),
-    };
-    let cpi_program = ctx.accounts.system_program.to_account_info();
-    let cpi_context = CpiContext::new(cpi_program, cpi_accounts);
-    transfer(cpi_context, platform_fee)?;
+    if ctx.accounts.nft_state.is_first_buy() {
+        let platform_fee = percentage(current_price, 1)?;
+        let cpi_accounts = Transfer {
+            from: ctx.accounts.signer.to_account_info(),
+            to: ctx.accounts.treasury.to_account_info(),
+        };
+        let cpi_program = ctx.accounts.system_program.to_account_info();
+        let cpi_context = CpiContext::new(cpi_program, cpi_accounts);
+        transfer(cpi_context, platform_fee)?;
 
-    let owner_fee = percentage(profit, ctx.accounts.marketplace_config.owner_share.into())?;
-    let cpi_accounts = Transfer {
-        from: ctx.accounts.signer.to_account_info(),
-        to: ctx.accounts.seller.to_account_info(),
-    };
-    let cpi_program = ctx.accounts.system_program.to_account_info();
-    let cpi_context = CpiContext::new(cpi_program, cpi_accounts);
-    transfer(cpi_context, owner_fee)?;
+        let profit = percentage(current_price, 99)?;
+        let cpi_accounts = Transfer {
+            from: ctx.accounts.signer.to_account_info(),
+            to: ctx.accounts.treasury.to_account_info(),
+        };
+        let cpi_program = ctx.accounts.system_program.to_account_info();
+        let cpi_context = CpiContext::new(cpi_program, cpi_accounts);
+        transfer(cpi_context, profit)?;
+    } else {
+        let last_price = ctx.accounts.nft_state.last_price;
+        let platform_fee = percentage(last_price, 1)?;
+        let Some(profit) = current_price.checked_sub(last_price) else {
+            return Err(MathError::SubError.into());
+        };
 
-    let kol_fee = percentage(profit, ctx.accounts.marketplace_config.kol_share.into())?;
-    let cpi_accounts = Transfer {
-        from: ctx.accounts.signer.to_account_info(),
-        to: ctx.accounts.kol.to_account_info(),
-    };
-    let cpi_program = ctx.accounts.system_program.to_account_info();
-    let cpi_context = CpiContext::new(cpi_program, cpi_accounts);
-    transfer(cpi_context, kol_fee)?;
+        let Some(profit) = profit.checked_sub(platform_fee) else {
+            return Err(MathError::SubError.into());
+        };
+
+        let cpi_accounts = Transfer {
+            from: ctx.accounts.signer.to_account_info(),
+            to: ctx.accounts.treasury.to_account_info(),
+        };
+        let cpi_program = ctx.accounts.system_program.to_account_info();
+        let cpi_context = CpiContext::new(cpi_program, cpi_accounts);
+        transfer(cpi_context, platform_fee)?;
+
+        kol_fee = percentage(profit, 50)?;
+        let cpi_accounts = Transfer {
+            from: ctx.accounts.signer.to_account_info(),
+            to: ctx.accounts.kol.to_account_info(),
+        };
+        let cpi_program = ctx.accounts.system_program.to_account_info();
+        let cpi_context = CpiContext::new(cpi_program, cpi_accounts);
+        transfer(cpi_context, kol_fee)?;
+
+        owner_fee = percentage(last_price, 99)?;
+        let Some(owner_fee) = owner_fee.checked_add(percentage(profit, 50)?) else {
+            return Err(MathError::SubError.into());
+        };
+
+        let cpi_accounts = Transfer {
+            from: ctx.accounts.signer.to_account_info(),
+            to: ctx.accounts.seller.to_account_info(),
+        };
+        let cpi_program = ctx.accounts.system_program.to_account_info();
+        let cpi_context = CpiContext::new(cpi_program, cpi_accounts);
+        transfer(cpi_context, owner_fee)?;
+    }
 
     let last_price = ctx.accounts.nft_state.price;
     let seller = ctx.accounts.nft_state.owner;
@@ -137,6 +166,8 @@ pub fn buy_nft(ctx: Context<BuyNft>, xid: u64) -> Result<()> {
     };
     ctx.accounts.nft_state.price = current_price;
     ctx.accounts.nft_state.locked = locked;
+    ctx.accounts.nft_state.edited = 0;
+    ctx.accounts.nft_state.before_editing_price = current_price;
 
     emit!(NftBought {
         locked,

@@ -9,7 +9,9 @@ pub struct CurveState {
     pub kol: u64,
     pub expiry: i64,
     pub starting_price: u64,
-    pub _reserved: [u8; 24],
+    pub before_editing_price: u64,
+    pub edited: u8,
+    pub _reserved: [u8; 15],
 }
 
 impl CurveState {
@@ -24,5 +26,9 @@ impl CurveState {
 
     pub fn is_locked(&self) -> bool {
         self.locked == 1
+    }
+
+    pub fn is_first_buy(&self) -> bool {
+        self.last_price == 0
     }
 }

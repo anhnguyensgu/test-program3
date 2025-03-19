@@ -227,6 +227,26 @@ describe("nft-platform", () => {
 
     console.log(`✅ Finished! ${tx}`);
   });
+  it("edit nft", async () => {
+    const nftMint = new PublicKey(
+      "HhRo8Zfe4ycgfQbFBDDvRZpHo2waP1q35Vci8aLDYSCu"
+    );
+    const [nftState] = PublicKey.findProgramAddressSync(
+      [Buffer.from("nft_state"), nftMint.toBuffer()],
+      program.programId
+    );
+    const tx = await program.methods
+      .editPrice(new BN("101144256"))
+      //.revertPrice()
+      .accounts({
+        signer: buyerWallet.publicKey,
+        nft: nftMint,
+        curveState: nftState,
+      })
+      .signers([])
+      .rpc();
+    console.log(`✅ Finished! ${tx}`);
+  });
   it("buy nft", async () => {
     console.log("buyerWallet", buyerWallet.publicKey.toString());
     console.log("treasury", treasury.publicKey.toString());
@@ -263,7 +283,7 @@ describe("nft-platform", () => {
         nftState,
         esWallet,
         treasury: treasury.publicKey,
-        seller: buyerWallet.publicKey,
+        seller: new PublicKey("5UeenziV68Vk9fyCYvRD7k21Cy2Rig9wNUV1VpdwLqwT"),
         kol: new PublicKey("CdWuM5sZVENz4wCFD8iRCgEJJAZH3g8aBR6aw82eRn9M"),
         marketplaceConfig: config.publicKey,
       })
@@ -476,7 +496,7 @@ describe("nft-platform", () => {
     }
 
     async function main() {
-      const result = await fetchKOLs("1085174548096376831", 1);
+      const result = await fetchKOLs("1457397840569765892", 1);
       console.log(result.length);
       const nfts = result.map(
         ({ register_date, id, score, followers_count }) => {

@@ -24,4 +24,6 @@ pub enum PermissionError {
     BidExpired,
     #[msg("Bid Invalid Price")]
     BidInvalidPrice,
+    #[msg("No Edit")]
+    NoEdit,
 }

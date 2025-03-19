@@ -91,18 +91,8 @@ pub fn accept_bid(ctx: Context<AcceptBid>, xid: u64) -> Result<()> {
         return Err(PermissionError::EscrowWalletUnauthorized.into());
     }
 
-    let Some(profit) = ctx
-        .accounts
-        .bid_data
-        .amount
-        .checked_sub(ctx.accounts.nft_state.last_price)
-    else {
-        return Err(MathError::SubError.into());
-    };
-
     let nft_info = ctx.accounts.nft.to_account_info().key();
     let auth = ctx.accounts.authority.key();
-
     let seeds: &[&[u8]] = &[
         SEED_BID_DATA,
         nft_info.as_ref(),
@@ -111,58 +101,106 @@ pub fn accept_bid(ctx: Context<AcceptBid>, xid: u64) -> Result<()> {
         &[ctx.bumps.bid_escrow],
     ];
 
-    let platform_fee = percentage(
-        profit,
-        ctx.accounts.marketplace_config.platform_share.into(),
-    )?;
-    let ix = transfer(
-        &ctx.accounts.bid_escrow.key(),
-        &ctx.accounts.treasury.key(),
-        platform_fee,
-    );
+    let mut kol_fee = 0;
+    let mut owner_fee = 0;
+    if ctx.accounts.nft_state.is_first_buy() {
+        let platform_fee = percentage(ctx.accounts.bid_data.amount, 1)?;
+        let ix = transfer(
+            &ctx.accounts.bid_escrow.key(),
+            &ctx.accounts.treasury.key(),
+            platform_fee,
+        );
+        invoke_signed(
+            &ix,
+            &[
+                ctx.accounts.bid_escrow.to_account_info().clone(),
+                ctx.accounts.treasury.to_account_info(),
+                ctx.accounts.system_program.to_account_info().clone(),
+            ],
+            &[seeds],
+        )?;
 
-    invoke_signed(
-        &ix,
-        &[
-            ctx.accounts.bid_escrow.to_account_info().clone(),
-            ctx.accounts.treasury.to_account_info(),
-            ctx.accounts.system_program.to_account_info().clone(),
-        ],
-        &[seeds],
-    )?;
+        let platform_fee = percentage(ctx.accounts.nft_state.last_price, 99)?;
+        let ix = transfer(
+            &ctx.accounts.bid_escrow.key(),
+            &ctx.accounts.treasury.key(),
+            platform_fee,
+        );
+        invoke_signed(
+            &ix,
+            &[
+                ctx.accounts.bid_escrow.to_account_info().clone(),
+                ctx.accounts.treasury.to_account_info(),
+                ctx.accounts.system_program.to_account_info().clone(),
+            ],
+            &[seeds],
+        )?;
+    } else {
+        let platform_fee = percentage(ctx.accounts.nft_state.last_price, 1)?;
+        let Some(profit) = ctx
+            .accounts
+            .bid_data
+            .amount
+            .checked_sub(ctx.accounts.nft_state.last_price)
+        else {
+            return Err(MathError::SubError.into());
+        };
 
-    let owner_fee = percentage(profit, ctx.accounts.marketplace_config.owner_share.into())?;
-    let ix = transfer(
-        &ctx.accounts.bid_escrow.key(),
-        &ctx.accounts.nft_owner.key(),
-        owner_fee,
-    );
+        let Some(profit) = profit.checked_sub(platform_fee) else {
+            return Err(MathError::SubError.into());
+        };
 
-    invoke_signed(
-        &ix,
-        &[
-            ctx.accounts.bid_escrow.to_account_info().clone(),
-            ctx.accounts.nft_owner.to_account_info().clone(),
-            ctx.accounts.system_program.to_account_info().clone(),
-        ],
-        &[seeds],
-    )?;
-    let kol_fee = percentage(profit, ctx.accounts.marketplace_config.kol_share.into())?;
-    let ix = transfer(
-        &ctx.accounts.bid_escrow.key(),
-        &ctx.accounts.kol.key(),
-        kol_fee,
-    );
+        let ix = transfer(
+            &ctx.accounts.bid_escrow.key(),
+            &ctx.accounts.treasury.key(),
+            platform_fee,
+        );
+        invoke_signed(
+            &ix,
+            &[
+                ctx.accounts.bid_escrow.to_account_info().clone(),
+                ctx.accounts.treasury.to_account_info(),
+                ctx.accounts.system_program.to_account_info().clone(),
+            ],
+            &[seeds],
+        )?;
 
-    invoke_signed(
-        &ix,
-        &[
-            ctx.accounts.bid_escrow.to_account_info().clone(),
-            ctx.accounts.kol.to_account_info().clone(),
-            ctx.accounts.system_program.to_account_info().clone(),
-        ],
-        &[seeds],
-    )?;
+        owner_fee = percentage(ctx.accounts.nft_state.last_price, 99)?;
+        let Some(owner_fee) = owner_fee.checked_add(percentage(profit, 50)?) else {
+            return Err(MathError::SubError.into());
+        };
+        let ix = transfer(
+            &ctx.accounts.bid_escrow.key(),
+            &ctx.accounts.nft_owner.key(),
+            owner_fee,
+        );
+        invoke_signed(
+            &ix,
+            &[
+                ctx.accounts.bid_escrow.to_account_info().clone(),
+                ctx.accounts.nft_owner.to_account_info().clone(),
+                ctx.accounts.system_program.to_account_info().clone(),
+            ],
+            &[seeds],
+        )?;
+
+        kol_fee = percentage(profit, 50)?;
+        let ix = transfer(
+            &ctx.accounts.bid_escrow.key(),
+            &ctx.accounts.kol.key(),
+            kol_fee,
+        );
+
+        invoke_signed(
+            &ix,
+            &[
+                ctx.accounts.bid_escrow.to_account_info().clone(),
+                ctx.accounts.kol.to_account_info().clone(),
+                ctx.accounts.system_program.to_account_info().clone(),
+            ],
+            &[seeds],
+        )?;
+    }
 
     let last_price = ctx.accounts.nft_state.price;
     let _seller = ctx.accounts.nft_state.owner;
@@ -176,7 +214,9 @@ pub fn accept_bid(ctx: Context<AcceptBid>, xid: u64) -> Result<()> {
         return Err(PermissionError::EscrowWalletUnauthorized.into());
     };
     ctx.accounts.nft_state.price = new_price;
+    ctx.accounts.nft_state.before_editing_price = new_price;
     ctx.accounts.nft_state.locked = 0;
+    ctx.accounts.nft_state.edited = 0;
 
     emit!(NftBidAccepted {
         locked: ctx.accounts.nft_state.locked,

@@ -36,4 +36,11 @@ pub struct NftEditedPrice {
     pub nft: Pubkey,
     pub price: u64,
     pub last_price: u64,
+    pub before_editing_price: u64,
+}
+
+#[event]
+pub struct NftRevertedPrice {
+    pub nft: Pubkey,
+    pub price: u64,
 }
