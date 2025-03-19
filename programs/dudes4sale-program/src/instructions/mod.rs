@@ -7,6 +7,7 @@ pub mod buy;
 pub mod escrow_wallet;
 pub mod migrate_escrow_wallet;
 pub mod cancel_bid;
+pub mod edit_price;
 
 pub use nft::*;
 pub use config::*;
@@ -16,3 +17,4 @@ pub use accept_bid::*;
 pub use buy::*;
 pub use escrow_wallet::*;
 pub use lock_curve::*;
+pub use edit_price::*;

@@ -116,6 +116,7 @@ pub fn mint_nft(
     ctx.accounts.nft_state.owner = ctx.accounts.signer.key();
     ctx.accounts.nft_state.kol = kol_xid;
     ctx.accounts.nft_state.price = price;
+    ctx.accounts.nft_state.starting_price = price;
 
     let cpi_context = CpiContext::new(
         ctx.accounts.token_program.to_account_info(),

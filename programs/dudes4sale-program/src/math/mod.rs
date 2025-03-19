@@ -20,4 +20,6 @@ pub enum MathError {
     DivError,
     #[msg("SubError")]
     SubError,
+    #[msg("AddError")]
+    AddError,
 }
