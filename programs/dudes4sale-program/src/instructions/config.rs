@@ -49,6 +49,29 @@ pub struct Initialize<'info> {
 }
 
 #[derive(Accounts)]
+pub struct InitializeLiquidity<'info> {
+    ///CHECK: should create before init
+    #[account()]
+    pub platform_config: AccountInfo<'info>,
+
+    ///CHECK: should create before init
+    #[account(
+        mut, 
+        seeds = [b"liquidity_pool", platform_config.key().as_ref(), b"friend"],
+        bump
+    )]
+    pub liquidity_pool: AccountInfo<'info>,
+
+    #[account(mut)]
+    pub signer: Signer<'info>,
+
+    #[account(constraint = program_data.upgrade_authority_address == Some(signer.key())@error::PermissionError::NotHavePermission)]
+    pub program_data: Account<'info, ProgramData>,
+    pub system_program: Program<'info, System>,
+    pub rent: Sysvar<'info, Rent>,
+}
+
+#[derive(Accounts)]
 pub struct DelegateMinter<'info> {
     #[account(mut)]
     pub platform_config: Account<'info, PlatformConfig>,
