@@ -236,7 +236,7 @@ describe("nft-platform", () => {
       program.programId
     );
     const tx = await program.methods
-      .editPrice(new BN("101144256"))
+      .editPrice(new BN("101144255"))
       //.revertPrice()
       .accounts({
         signer: buyerWallet.publicKey,

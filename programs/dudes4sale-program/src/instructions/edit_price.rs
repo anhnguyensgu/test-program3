@@ -40,7 +40,6 @@ pub fn edit_price(ctx: Context<EditPrice>, new_price: u64) -> Result<()> {
         ctx.accounts.curve_state.edited = 1;
     }
     ctx.accounts.curve_state.price = new_price;
-    ctx.accounts.curve_state.last_price = ctx.accounts.curve_state.price;
 
     //emit event
     emit!(NftEditedPrice {
