@@ -207,7 +207,7 @@ pub fn accept_bid(ctx: Context<AcceptBid>, xid: u64) -> Result<()> {
 
     ctx.accounts.nft_state.owner = ctx.accounts.bid_data.authority.key();
     ctx.accounts.nft_state.last_price = last_price;
-    let Some(new_price) = ctx.accounts.nft_state.price.checked_add(percentage(
+    let Some(new_price) = ctx.accounts.bid_data.amount.checked_add(percentage(
         ctx.accounts.bid_data.amount,
         ctx.accounts.marketplace_config.next_curve.into(),
     )?) else {
