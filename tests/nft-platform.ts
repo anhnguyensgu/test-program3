@@ -270,6 +270,12 @@ describe("nft-platform", () => {
       [Buffer.from("nft_state"), nftMint.toBuffer()],
       program.programId
     );
+
+
+    const [nftState] = PublicKey.findProgramAddressSync(
+      [Buffer.from("liquidity_pool"), config.publicKey.toBuffer()],
+      program.programId
+    );
     // const [nftState] = PublicKey.findProgramAddressSync(
     //   [Buffer.from("nft_state"), Buffer.from(nftMint)],
     //   program.programId
@@ -286,6 +292,7 @@ describe("nft-platform", () => {
         seller: new PublicKey("5UeenziV68Vk9fyCYvRD7k21Cy2Rig9wNUV1VpdwLqwT"),
         kol: new PublicKey("CdWuM5sZVENz4wCFD8iRCgEJJAZH3g8aBR6aw82eRn9M"),
         marketplaceConfig: config.publicKey,
+        lpWallet: 
       })
       .signers([buyerWallet])
       .rpc();
