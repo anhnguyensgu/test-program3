@@ -44,3 +44,13 @@ pub struct NftRevertedPrice {
     pub nft: Pubkey,
     pub price: u64,
 }
+
+#[event]
+pub struct NftSellLp {
+    pub locked: u8,
+    pub price: u64,
+    pub last_price: u64,
+    pub owner: Pubkey,
+    pub nft: Pubkey,
+    pub starting_price: u64,
+}

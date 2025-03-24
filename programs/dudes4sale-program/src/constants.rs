@@ -16,3 +16,5 @@ pub const SEED_ESCROW_WALLET: &[u8] = b"escorw_wallet";
 #[constant]
 pub const SEED_ESCROW_WALLET_AUTHORITY: &[u8] = b"escorw_wallet_authority";
 
+#[constant]
+pub const SEED_LP: &[u8] = b"liquidity_pool";

@@ -209,6 +209,11 @@ describe("nft-platform", () => {
     //   program.programId
     //);
     console.log(nftState);
+
+    const [liquidityPool] = PublicKey.findProgramAddressSync(
+      [Buffer.from("liquidity_pool"), config.publicKey.toBuffer()],
+      program.programId
+    );
     const tx = await program.methods
       .acceptBid(new BN("101144256"))
       .accounts({
@@ -221,6 +226,7 @@ describe("nft-platform", () => {
         treasury: treasury.publicKey,
         kol: new PublicKey("CdWuM5sZVENz4wCFD8iRCgEJJAZH3g8aBR6aw82eRn9M"),
         marketplaceConfig: config.publicKey,
+        lpWallet: liquidityPool,
       })
       .signers([])
       .rpc();
@@ -247,6 +253,49 @@ describe("nft-platform", () => {
       .rpc();
     console.log(`✅ Finished! ${tx}`);
   });
+  it("sell to lp", async () => {
+    console.log("buyerWallet", buyerWallet.publicKey.toString());
+    console.log("treasury", treasury.publicKey.toString());
+    console.log("seller", walletKeypair.publicKey.toString());
+    console.log("creator", creator.publicKey.toString());
+    console.log("marketplaceConfig", config.publicKey.toString());
+    const nftMint = new PublicKey(
+      "Lzeo9N4XQ9Bnv8SjPnE21JDAv2uA8EtE1pxkSLnUAgx"
+    );
+
+    const xid = 1031503826019393536n;
+
+    const seedBuffer = Buffer.alloc(8);
+    seedBuffer.writeBigUInt64LE(xid);
+
+    const [nftState] = PublicKey.findProgramAddressSync(
+      [Buffer.from("nft_state"), nftMint.toBuffer()],
+      program.programId
+    );
+
+    const [liquidityPool] = PublicKey.findProgramAddressSync(
+      [Buffer.from("liquidity_pool"), config.publicKey.toBuffer()],
+      program.programId
+    );
+    // const [nftState] = PublicKey.findProgramAddressSync(
+    //   [Buffer.from("nft_state"), Buffer.from(nftMint)],
+    //   program.programId
+    //);
+    console.log(nftState);
+    const tx = await program.methods
+      .sellLp()
+      .accounts({
+        signer: wallet.publicKey,
+        nft: new PublicKey(nftMint),
+        marketplaceConfig: config.publicKey,
+        curveState: nftState,
+        lpWallet: liquidityPool,
+      })
+      .signers([buyerWallet])
+      .rpc();
+
+    console.log(`✅ Finished! ${tx}`);
+  });
   it("buy nft", async () => {
     console.log("buyerWallet", buyerWallet.publicKey.toString());
     console.log("treasury", treasury.publicKey.toString());
@@ -254,10 +303,10 @@ describe("nft-platform", () => {
     console.log("creator", creator.publicKey.toString());
     console.log("marketplaceConfig", config.publicKey.toString());
     const nftMint = new PublicKey(
-      "HhRo8Zfe4ycgfQbFBDDvRZpHo2waP1q35Vci8aLDYSCu"
+      "Lzeo9N4XQ9Bnv8SjPnE21JDAv2uA8EtE1pxkSLnUAgx"
     );
 
-    const xid = 101144256n;
+    const xid = 1031503826019393536n;
 
     const seedBuffer = Buffer.alloc(8);
     seedBuffer.writeBigUInt64LE(xid);
@@ -270,22 +319,29 @@ describe("nft-platform", () => {
       [Buffer.from("nft_state"), nftMint.toBuffer()],
       program.programId
     );
+
+    const [liquidityPool] = PublicKey.findProgramAddressSync(
+      [Buffer.from("liquidity_pool"), config.publicKey.toBuffer()],
+      program.programId
+    );
     // const [nftState] = PublicKey.findProgramAddressSync(
     //   [Buffer.from("nft_state"), Buffer.from(nftMint)],
     //   program.programId
     //);
     console.log(nftState);
     const tx = await program.methods
-      .buy(new BN("101144256"))
+      .buy(new BN("1031503826019393536"))
       .accounts({
         signer: wallet.publicKey,
         mint: new PublicKey(nftMint),
         nftState,
         esWallet,
         treasury: treasury.publicKey,
-        seller: new PublicKey("5UeenziV68Vk9fyCYvRD7k21Cy2Rig9wNUV1VpdwLqwT"),
-        kol: new PublicKey("CdWuM5sZVENz4wCFD8iRCgEJJAZH3g8aBR6aw82eRn9M"),
+        //seller: new PublicKey("7pr7t6PRi2SxRL85KogqUqQ6ppiKP7iDsAaQhqnXWvwR"),
+        seller: liquidityPool,
+        kol: new PublicKey("6JBZJdeJaXbX6bZsWwgrrqQqr8AzEpdh66gmyhLKNNzr"),
         marketplaceConfig: config.publicKey,
+        lpWallet: liquidityPool,
       })
       .signers([buyerWallet])
       .rpc();

@@ -1,3 +1,4 @@
+#![allow(unexpected_cfgs)]
 pub mod constants;
 pub mod error;
 pub mod events;
@@ -91,5 +92,9 @@ pub mod dudes4sale {
 
     pub fn revert_price(ctx: Context<RevertPrice>) -> Result<()> {
         instructions::revert_price(ctx)
+    }
+
+    pub fn sell_lp(ctx: Context<SellToLp>) -> Result<()> {
+        instructions::sell_lp(ctx)
     }
 }

@@ -4,7 +4,7 @@ use anchor_lang::{
 };
 
 use crate::{
-    constants::{SEED_BID_DATA, SEED_BID_ESCROW, SEED_ESCROW_WALLET, SEED_NFT_STATE},
+    constants::{SEED_BID_DATA, SEED_BID_ESCROW, SEED_ESCROW_WALLET, SEED_LP, SEED_NFT_STATE},
     error::PermissionError,
     events::bid::NftBidAccepted,
     math::{percentage, MathError},
@@ -64,6 +64,14 @@ pub struct AcceptBid<'info> {
     )]
     pub treasury: SystemAccount<'info>,
 
+    /// CHECK: checked by us
+    #[account(
+        mut,
+        seeds = [SEED_LP, marketplace_config.key().as_ref()],
+        bump,
+    )]
+    pub lp_wallet: AccountInfo<'info>,
+
     #[account(mut)]
     pub marketplace_config: Box<Account<'info, PlatformConfig>>,
     pub system_program: Program<'info, System>,
@@ -120,7 +128,23 @@ pub fn accept_bid(ctx: Context<AcceptBid>, xid: u64) -> Result<()> {
             &[seeds],
         )?;
 
-        let platform_fee = percentage(ctx.accounts.nft_state.last_price, 99)?;
+        let platform_fee = percentage(ctx.accounts.bid_data.amount, 99)?;
+        let ix = transfer(
+            &ctx.accounts.bid_escrow.key(),
+            &ctx.accounts.lp_wallet.key(),
+            platform_fee,
+        );
+        invoke_signed(
+            &ix,
+            &[
+                ctx.accounts.bid_escrow.to_account_info().clone(),
+                ctx.accounts.lp_wallet.to_account_info(),
+                ctx.accounts.system_program.to_account_info().clone(),
+            ],
+            &[seeds],
+        )?;
+    } else if ctx.accounts.nft_state.last_price > ctx.accounts.bid_data.amount {
+        let platform_fee = percentage(ctx.accounts.bid_data.amount, 1)?;
         let ix = transfer(
             &ctx.accounts.bid_escrow.key(),
             &ctx.accounts.treasury.key(),
@@ -131,6 +155,22 @@ pub fn accept_bid(ctx: Context<AcceptBid>, xid: u64) -> Result<()> {
             &[
                 ctx.accounts.bid_escrow.to_account_info().clone(),
                 ctx.accounts.treasury.to_account_info(),
+                ctx.accounts.system_program.to_account_info().clone(),
+            ],
+            &[seeds],
+        )?;
+
+        let platform_fee = percentage(ctx.accounts.bid_data.amount, 99)?;
+        let ix = transfer(
+            &ctx.accounts.bid_escrow.key(),
+            &ctx.accounts.nft_owner.key(),
+            platform_fee,
+        );
+        invoke_signed(
+            &ix,
+            &[
+                ctx.accounts.bid_escrow.to_account_info().clone(),
+                ctx.accounts.nft_owner.to_account_info(),
                 ctx.accounts.system_program.to_account_info().clone(),
             ],
             &[seeds],
