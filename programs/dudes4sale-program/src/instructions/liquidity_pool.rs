@@ -2,7 +2,7 @@ use crate::{
     constants::{SEED_LP, SEED_NFT_STATE},
     curve_state::CurveState,
     error::PermissionError,
-    events::nft::NftSellLp,
+    events::nft::NftSellLp, math,
 };
 use anchor_lang::{prelude::*, solana_program::{program::invoke_signed, system_instruction::transfer}};
 
@@ -47,7 +47,7 @@ pub fn sell_lp(ctx: Context<SellToLp>) -> Result<()> {
         &[ctx.bumps.lp_wallet],
     ];
 
-    let selling_price = ctx.accounts.curve_state.starting_price;
+    let selling_price = math::percentage(ctx.accounts.curve_state.starting_price, 99)?;
     let ix = transfer(
         &ctx.accounts.lp_wallet.key(),
         &ctx.accounts.signer.key(),
