@@ -53,4 +53,5 @@ pub struct NftSellLp {
     pub owner: Pubkey,
     pub nft: Pubkey,
     pub starting_price: u64,
+    pub last_owner: Pubkey,
 }
