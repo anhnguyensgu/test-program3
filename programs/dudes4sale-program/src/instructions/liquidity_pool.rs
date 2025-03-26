@@ -81,6 +81,7 @@ pub fn sell_lp(ctx: Context<SellToLp>) -> Result<()> {
         owner: ctx.accounts.curve_state.owner,
         starting_price: ctx.accounts.curve_state.starting_price,
         last_owner,
+        xid: ctx.accounts.curve_state.kol,
     });
     Ok(())
 }
