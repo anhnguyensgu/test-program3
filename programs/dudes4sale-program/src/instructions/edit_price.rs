@@ -46,7 +46,8 @@ pub fn edit_price(ctx: Context<EditPrice>, new_price: u64) -> Result<()> {
         nft: ctx.accounts.nft.key(),
         price: new_price,
         last_price: ctx.accounts.curve_state.last_price,
-        before_editing_price: ctx.accounts.curve_state.before_editing_price
+        before_editing_price: ctx.accounts.curve_state.before_editing_price,
+        owner: ctx.accounts.curve_state.owner,
     });
     Ok(())
 }
@@ -83,6 +84,8 @@ pub fn revert_price(ctx: Context<RevertPrice>) -> Result<()> {
     emit!(NftRevertedPrice {
         nft: ctx.accounts.nft.key(),
         price: ctx.accounts.curve_state.price,
+        last_price: ctx.accounts.curve_state.last_price,
+        owner: ctx.accounts.curve_state.owner,
     });
     Ok(())
 }
