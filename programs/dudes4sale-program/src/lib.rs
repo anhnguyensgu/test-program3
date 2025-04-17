@@ -46,13 +46,13 @@ pub mod dudes4sale {
         nft_symbol: String,
         nft_uri: String,
         price: u64,
-        kol: u64,
+        kol_xid: u64,
     ) -> Result<()> {
-        instructions::mint_nft(ctx, nft_name, nft_symbol, nft_uri, price, kol)
+        instructions::mint_nft(ctx, nft_name, nft_symbol, nft_uri, price, kol_xid)
     }
 
-    pub fn buy(ctx: Context<BuyNft>, kol_xid: u64) -> Result<()> {
-        instructions::buy_nft(ctx, kol_xid)
+    pub fn buy(ctx: Context<BuyNft>, xid: u64) -> Result<()> {
+        instructions::buy_nft(ctx, xid)
     }
 
     pub fn make_bid(ctx: Context<MakeBid>, amount: u64, expiry: i64) -> Result<()> {

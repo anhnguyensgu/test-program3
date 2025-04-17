@@ -455,8 +455,18 @@ describe("nft-platform", () => {
   });
 
   it("full flow mint", async () => {
-    const key = Keypair.generate();
-    console.log(bs58.encode(key.secretKey));
+    var b64string = `AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAMGHIsQ0EhLatVih5YWIx//11Oo8+X3jiBStmPcHwImgIU94nOx1qwZGdHv0ECrWGk35m0IMLfoF8JAglDUvwoZF2OY7+/hvzGyZ+Hii0GNbwy14iXjRR8eR3ToLCVEqsAJAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGp9UXGSxcUSGMyUw9SvF/WNruCJuh/UTj29mKAAAAAEemqVAK/KQ9WLMxivKZPmrhXuqUab35GhoUdWbmPI12AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBQUAAgEDBBCOZf2YZ2V7fgBglIKAUA8P`;
+    var buf = Buffer.from(b64string, "base64"); // Ta-da
+    const transaction = Transaction.from(buf);
+    console.log(transaction);
+
+    const tx = await sendAndConfirmTransaction(connection, transaction, [
+      walletKeypair,
+    ]);
+
+    console.log(`✅ Finished escrow! ${tx} `);
+    //const key = Keypair.generate();
+    //console.log(bs58.encode(key.secretKey));
   });
 
   it("Is initialized!", async () => {
@@ -498,7 +508,7 @@ describe("nft-platform", () => {
       last_id: string = "",
       limit: number = 100
     ): Promise<Array<KolsResponse>> {
-      const { data } = await axios.get(`${apiUrl}/api/v1/kols`, {
+      const { data } = await axios.get(`${apiUrl} /api/v1 / kols`, {
         params: {
           limit,
           last_id,
@@ -524,7 +534,7 @@ describe("nft-platform", () => {
     async function createTokenMeta(
       req: TokenMetatRequest
     ): Promise<TokenMetaResponse> {
-      const { data } = await axios.post(`${apiUrl}/api/v1/token_meta`, req, {
+      const { data } = await axios.post(`${apiUrl} /api/v1 / token_meta`, req, {
         headers: {
           "Content-Type": "application/json",
         },
@@ -656,7 +666,7 @@ describe("nft-platform", () => {
       //    })
       //    .signers([])
       //    .rpc();
-      //  console.log(`✅ Finished escrow! ${tx1}`);
+      //  console.log(`✅ Finished escrow! ${ tx1 } `);
       //} catch (err) {
       //  console.log("failed", xid);
       //}
@@ -697,7 +707,7 @@ describe("nft-platform", () => {
         nftMint,
       ]);
 
-      console.log(`✅ Finished escrow! ${tx}`);
+      console.log(`✅ Finished escrow! ${tx} `);
     }
     await main();
   });
