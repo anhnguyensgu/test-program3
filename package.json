@@ -6,7 +6,7 @@
   },
   "dependencies": {
     "@codama/nodes-from-anchor": "^1.1.0",
-    "@codama/renderers": "^1.0.6",
+    "@codama/renderers": "^1.0.19",
     "@codama/visitors-core": "^1.2.0",
     "@coral-xyz/anchor": "^0.30.1",
     "@metaplex-foundation/digital-asset-standard-api": "^1.0.4",
