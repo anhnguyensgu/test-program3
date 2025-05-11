@@ -24,7 +24,6 @@ pub struct SellToLp<'info> {
         mut,
         seeds = [SEED_LP, marketplace_config.key().as_ref()],
         bump,
-        constraint = curve_state.locked == 0 @ PermissionError::NftLocked,
     )]
     pub lp_wallet: AccountInfo<'info>,
 
@@ -32,7 +31,6 @@ pub struct SellToLp<'info> {
         mut,
         seeds = [SEED_NFT_STATE, nft.key().as_ref()],
         bump,
-        constraint = curve_state.locked == 0 @ PermissionError::NftLocked,
     )]
     pub curve_state: Account<'info, CurveState>,
     pub system_program: Program<'info, System>,
@@ -40,6 +38,11 @@ pub struct SellToLp<'info> {
 }
 
 pub fn sell_lp(ctx: Context<SellToLp>) -> Result<()> {
+    require!(
+        !ctx.accounts.curve_state.is_locked(),
+        PermissionError::NftLocked
+    );
+
     if ctx.accounts.curve_state.starting_price == 0 {
         ctx.accounts.curve_state.starting_price = ctx.accounts.curve_state.last_price;
     }

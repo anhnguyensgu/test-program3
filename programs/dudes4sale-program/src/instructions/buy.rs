@@ -91,7 +91,9 @@ pub fn buy_nft(ctx: Context<BuyNft>, xid: u64) -> Result<()> {
     let mut current_price = ctx.accounts.nft_state.price;
     let mut locked = ctx.accounts.nft_state.locked;
 
-    if ctx.accounts.nft_state.locked == 1 {
+
+    // if locked and not expired, should x3 price
+    if ctx.accounts.nft_state.is_locked() {
         let Some(price_for_buy_now) = current_price.checked_mul(3) else {
             return Err(MathError::MulError.into());
         };

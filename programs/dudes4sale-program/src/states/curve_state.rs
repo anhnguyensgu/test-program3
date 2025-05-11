@@ -25,7 +25,8 @@ impl CurveState {
     + 32; // reserved space
 
     pub fn is_locked(&self) -> bool {
-        self.locked == 1
+        let now = Clock::get().unwrap().unix_timestamp;
+        self.locked == 1 && self.expiry > now
     }
 
     pub fn is_first_buy(&self) -> bool {

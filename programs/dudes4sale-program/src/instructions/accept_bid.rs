@@ -86,6 +86,11 @@ pub fn accept_bid(ctx: Context<AcceptBid>, xid: u64) -> Result<()> {
         PermissionError::BidExpired
     );
 
+    require!(
+        ctx.accounts.nft_state.is_locked(),
+        PermissionError::NftUnlocked
+    );
+
     let es_wallet = ctx.accounts.es_wallet.load()?;
     if es_wallet.xid != ctx.accounts.nft_state.kol {
         return Err(PermissionError::EscrowWalletUnauthorized.into());
