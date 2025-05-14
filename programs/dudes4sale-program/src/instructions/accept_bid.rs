@@ -148,7 +148,7 @@ pub fn accept_bid(ctx: Context<AcceptBid>, xid: u64) -> Result<()> {
             ],
             &[seeds],
         )?;
-    } else if ctx.accounts.nft_state.last_price > ctx.accounts.bid_data.amount {
+    } else if ctx.accounts.nft_state.last_price >= ctx.accounts.bid_data.amount {
         let platform_fee = percentage(ctx.accounts.bid_data.amount, 1)?;
         let ix = transfer(
             &ctx.accounts.bid_escrow.key(),
@@ -188,10 +188,20 @@ pub fn accept_bid(ctx: Context<AcceptBid>, xid: u64) -> Result<()> {
             .amount
             .checked_sub(ctx.accounts.nft_state.last_price)
         else {
+            msg!(&format!(
+                "Subtraction error: profit {} - last price{}",
+                ctx.accounts.bid_data.amount,
+                ctx.accounts.nft_state.last_price
+            ));
             return Err(MathError::SubError.into());
         };
 
         let Some(profit) = profit.checked_sub(platform_fee) else {
+            msg!(&format!(
+                "Subtraction error: {} - {}",
+                ctx.accounts.bid_data.amount,
+                platform_fee
+            ));
             return Err(MathError::SubError.into());
         };
 

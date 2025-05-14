@@ -122,7 +122,7 @@ pub fn buy_nft(ctx: Context<BuyNft>, xid: u64) -> Result<()> {
         let cpi_program = ctx.accounts.system_program.to_account_info();
         let cpi_context = CpiContext::new(cpi_program, cpi_accounts);
         transfer(cpi_context, profit)?;
-    } else if current_price < ctx.accounts.nft_state.last_price {
+    } else if current_price <= ctx.accounts.nft_state.last_price {
         let platform_fee = percentage(current_price, 1)?;
         let cpi_accounts = Transfer {
             from: ctx.accounts.signer.to_account_info(),
@@ -144,6 +144,7 @@ pub fn buy_nft(ctx: Context<BuyNft>, xid: u64) -> Result<()> {
         let last_price = ctx.accounts.nft_state.last_price;
         let platform_fee = percentage(last_price, 1)?;
         let Some(profit) = current_price.checked_sub(last_price) else {
+
             return Err(MathError::SubError.into());
         };
 
@@ -182,10 +183,10 @@ pub fn buy_nft(ctx: Context<BuyNft>, xid: u64) -> Result<()> {
         transfer(cpi_context, owner_fee)?;
     }
 
-    let last_price = ctx.accounts.nft_state.price;
+    let last_price = current_price;
     let seller = ctx.accounts.nft_state.owner;
     ctx.accounts.nft_state.owner = ctx.accounts.signer.key();
-    ctx.accounts.nft_state.last_price = ctx.accounts.nft_state.price;
+    ctx.accounts.nft_state.last_price = last_price;
     let Some(current_price) = current_price.checked_add(percentage(
         current_price,
         ctx.accounts.marketplace_config.next_curve.into(),

@@ -36,11 +36,11 @@ pub struct LockCurve<'info> {
 
 pub fn lock_curve(ctx: Context<LockCurve>) -> Result<()> {
     //update locked state
-    if ctx.accounts.curve_state.locked == 1 {
+    if ctx.accounts.curve_state.is_locked() {
         return Err(error::PermissionError::NftLocked.into());
     }
 
-    let expiry = clock::Clock::get()?.unix_timestamp + 86400 * 2;
+    let expiry = clock::Clock::get()?.unix_timestamp + 60 * 10;
     ctx.accounts.curve_state.locked = 1;
     ctx.accounts.curve_state.expiry = expiry;
 
@@ -93,22 +93,13 @@ pub struct UnlockCurve<'info> {
 }
 
 pub fn unlock_curve(ctx: Context<UnlockCurve>) -> Result<()> {
-    update_lock_state(ctx, 0, 0)
-}
+    require!(
+        ctx.accounts.curve_state.is_locked(),
+        error::PermissionError::NftUnlocked
+    );
+    ctx.accounts.curve_state.locked = 0;
+    ctx.accounts.curve_state.expiry = 0;
 
-fn update_lock_state(ctx: Context<UnlockCurve>, locked: u8, expiry: i64) -> Result<()> {
-    //update locked state
-    if ctx.accounts.curve_state.locked == locked {
-        return match locked {
-            1 => Err(error::PermissionError::NftLocked.into()),
-            _ => Err(error::PermissionError::NftLocked.into())
-        };
-    }
-
-    ctx.accounts.curve_state.locked = locked;
-    ctx.accounts.curve_state.expiry = expiry;
-
-    //transfer sol as lock fee
     let amount = math::percentage(
         ctx.accounts.curve_state.price,
         ctx.accounts.marketplace_config.lock_curve_fee.into(),
@@ -123,10 +114,10 @@ fn update_lock_state(ctx: Context<UnlockCurve>, locked: u8, expiry: i64) -> Resu
     let cpi_context = CpiContext::new(cpi_program, cpi_accounts);
     transfer(cpi_context, amount)?;
     emit!(NftLocked {
-        locked,
+        locked: ctx.accounts.curve_state.locked,
         nft: ctx.accounts.nft.key(),
-        expiry
+        expiry: ctx.accounts.curve_state.expiry,
     });
     Ok(())
-
 }
+

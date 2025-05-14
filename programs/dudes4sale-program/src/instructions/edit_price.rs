@@ -18,7 +18,6 @@ pub struct EditPrice<'info> {
         mut,
         seeds = [SEED_NFT_STATE, nft.key().as_ref()],
         bump,
-        constraint = curve_state.locked == 0 @ PermissionError::NftLocked,
     )]
     pub curve_state: Account<'info, CurveState>,
     pub system_program: Program<'info, System>,
@@ -31,8 +30,13 @@ pub fn edit_price(ctx: Context<EditPrice>, new_price: u64) -> Result<()> {
         PermissionError::NotHavePermission,
     );
     require!(
-        new_price < ctx.accounts.curve_state.price,
+        ctx.accounts.curve_state.edited == 0 || new_price < ctx.accounts.curve_state.before_editing_price,
         PermissionError::NftInvalidPrice
+    );
+
+    require!(
+        !ctx.accounts.curve_state.is_locked(),
+        PermissionError::NftLocked
     );
     require!(new_price > 0, PermissionError::NftInvalidPrice);
     if ctx.accounts.curve_state.edited == 0 {
@@ -64,7 +68,6 @@ pub struct RevertPrice<'info> {
         mut,
         seeds = [SEED_NFT_STATE, nft.key().as_ref()],
         bump,
-        constraint = curve_state.locked == 0 @ PermissionError::NftLocked,
         constraint = curve_state.edited == 1 @ PermissionError::NoEdit
     )]
     pub curve_state: Account<'info, CurveState>,
@@ -76,6 +79,10 @@ pub fn revert_price(ctx: Context<RevertPrice>) -> Result<()> {
     require!(
         ctx.accounts.signer.key() == ctx.accounts.curve_state.owner,
         PermissionError::NotHavePermission,
+    );
+    require!(
+        !ctx.accounts.curve_state.is_locked(),
+        PermissionError::NftLocked,
     );
     ctx.accounts.curve_state.price = ctx.accounts.curve_state.before_editing_price;
     ctx.accounts.curve_state.edited = 0;
