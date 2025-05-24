@@ -1,13 +1,13 @@
 import {
-  AnchorIdl,
+  //AnchorIdl,
   rootNodeFromAnchorWithoutDefaultVisitor,
 } from "@codama/nodes-from-anchor";
 import { renderJavaScriptVisitor, renderRustVisitor } from "@codama/renderers";
 import { visit } from "@codama/visitors-core";
-import anchorIdl from "./target/idl/dudes4sale.json";
+import anchorIdl from "./target/idl/dudes4sale.json" with { type: "json" };
 
 async function generateClients() {
-  const node = rootNodeFromAnchorWithoutDefaultVisitor(anchorIdl as AnchorIdl);
+  const node = rootNodeFromAnchorWithoutDefaultVisitor(anchorIdl);
 
   const clients = [
     {

@@ -5,7 +5,9 @@ resolution = true
 skip-lint = false
 
 [programs.localnet]
-nft_platform = "5phLssVpj4AKu86bp6LsNJD1coQAeuo7q6cpTKBrKjJM"
+# nft_platform = "5phLssVpj4AKu86bp6LsNJD1coQAeuo7q6cpTKBrKjJM"
+nft_platform = "HMd2zApS1UwdcZ1MFbGcqqpaVkdwqnoV3rTnTDLDqnEv"
+# HMd2zApS1UwdcZ1MFbGcqqpaVkdwqnoV3rTnTDLDqnEv
 
 [registry]
 url = "https://api.apr.dev"
@@ -15,4 +17,4 @@ cluster = "devnet"
 wallet = "./staging/friendfun-staging-keypair.json"
 
 [scripts]
-test = "yarn run ts-mocha -p ./tsconfig.json -t 1000000 tests/**/*.ts -g \"full flow mint\""
+test = "yarn run ts-mocha -p ./tsconfig.json -t 1000000 tests/**/*.ts -g \"Mint nft\""
