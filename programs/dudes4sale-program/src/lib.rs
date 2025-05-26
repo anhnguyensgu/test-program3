@@ -10,7 +10,10 @@ use anchor_lang::prelude::*;
 use instructions::*;
 use states::*;
 
+// declare_id!("4VHJeiDQ9SM6JuHFSr99YB5u5zBtfWybeX7e8jqqiVGA");
+// declare_id!("148cUpoe8XQ2tasMmd3R5eSnGSvX9iNqDJgyAv5XKdSX");
 declare_id!("5phLssVpj4AKu86bp6LsNJD1coQAeuo7q6cpTKBrKjJM");
+// declare_id!("HMd2zApS1UwdcZ1MFbGcqqpaVkdwqnoV3rTnTDLDqnEv");
 
 #[program]
 pub mod dudes4sale {

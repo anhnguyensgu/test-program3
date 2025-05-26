@@ -4,7 +4,9 @@ use anchor_lang::{
 };
 
 use crate::{
-    constants::{SEED_BID_DATA, SEED_BID_ESCROW, SEED_ESCROW_WALLET, SEED_LP, SEED_NFT_STATE},
+    constants::{
+        SEED_BID_DATA, SEED_BID_ESCROW, SEED_CONFIG, SEED_ESCROW_WALLET, SEED_LP, SEED_NFT_STATE,
+    },
     error::PermissionError,
     events::bid::NftBidAccepted,
     math::{percentage, MathError},
@@ -72,7 +74,7 @@ pub struct AcceptBid<'info> {
     )]
     pub lp_wallet: AccountInfo<'info>,
 
-    #[account(mut)]
+    #[account(seeds = [SEED_CONFIG], bump)]
     pub marketplace_config: Box<Account<'info, PlatformConfig>>,
     pub system_program: Program<'info, System>,
     pub rent: Sysvar<'info, Rent>,
@@ -190,8 +192,7 @@ pub fn accept_bid(ctx: Context<AcceptBid>, xid: u64) -> Result<()> {
         else {
             msg!(&format!(
                 "Subtraction error: profit {} - last price{}",
-                ctx.accounts.bid_data.amount,
-                ctx.accounts.nft_state.last_price
+                ctx.accounts.bid_data.amount, ctx.accounts.nft_state.last_price
             ));
             return Err(MathError::SubError.into());
         };
@@ -199,8 +200,7 @@ pub fn accept_bid(ctx: Context<AcceptBid>, xid: u64) -> Result<()> {
         let Some(profit) = profit.checked_sub(platform_fee) else {
             msg!(&format!(
                 "Subtraction error: {} - {}",
-                ctx.accounts.bid_data.amount,
-                platform_fee
+                ctx.accounts.bid_data.amount, platform_fee
             ));
             return Err(MathError::SubError.into());
         };

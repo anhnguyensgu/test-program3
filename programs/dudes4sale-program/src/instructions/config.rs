@@ -1,6 +1,6 @@
 use anchor_lang::prelude::*;
 
-use crate::{error, PlatformConfig};
+use crate::{constants::SEED_CONFIG, error, PlatformConfig};
 
 pub fn initialize(
     ctx: Context<Initialize>,
@@ -34,7 +34,7 @@ pub fn delegate_minter(ctx: Context<DelegateMinter>, minter: Pubkey) -> Result<(
 
 #[derive(Accounts)]
 pub struct Initialize<'info> {
-    #[account(init, payer = signer, space = PlatformConfig::LEN)]
+    #[account(init, payer = signer, space = PlatformConfig::LEN, seeds = [SEED_CONFIG], bump)]
     pub platform_config: Account<'info, PlatformConfig>,
     ///CHECK: should create before init
     pub treasury: SystemAccount<'info>,
@@ -73,7 +73,7 @@ pub struct InitializeLiquidity<'info> {
 
 #[derive(Accounts)]
 pub struct DelegateMinter<'info> {
-    #[account(mut)]
+    #[account(mut, seeds = [SEED_CONFIG], bump)]
     pub platform_config: Account<'info, PlatformConfig>,
 
     #[account(mut)]

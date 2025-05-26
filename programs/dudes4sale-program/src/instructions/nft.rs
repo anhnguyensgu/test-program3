@@ -8,7 +8,7 @@ use anchor_spl::{
     token::{mint_to, Mint, MintTo, Token, TokenAccount},
 };
 
-use crate::states::esrow_wallet::EscrowAccount;
+use crate::{constants::SEED_CONFIG, states::esrow_wallet::EscrowAccount};
 use crate::{
     constants::{SEED_ESCROW_WALLET, SEED_NFT_STATE},
     curve_state::CurveState,
@@ -72,6 +72,8 @@ pub struct MintNft<'info> {
         associated_token::authority = nft_state,
     )]
     pub nft_wallet: Box<Account<'info, TokenAccount>>, // new
+                                                       //
+    #[account(seeds = [SEED_CONFIG], bump)]
     pub marketplace_config: Box<Account<'info, PlatformConfig>>,
 
     pub token_program: Program<'info, Token>, // new
@@ -89,12 +91,12 @@ pub fn mint_nft(
     price: u64,
     kol_xid: u64,
 ) -> Result<()> {
-    let (seed, _) = Pubkey::find_program_address(
-        &[SEED_ESCROW_WALLET, &kol_xid.to_le_bytes()],
-        &pubkey!("5phLssVpj4AKu86bp6LsNJD1coQAeuo7q6cpTKBrKjJM"),
-    );
-
-    msg!("Derived PDA: {}", seed);
+    // let (seed, _) = Pubkey::find_program_address(
+    //     &[SEED_ESCROW_WALLET, &kol_xid.to_le_bytes()],
+    //     &pubkey!("HMd2zApS1UwdcZ1MFbGcqqpaVkdwqnoV3rTnTDLDqnEv"),
+    // );
+    //
+    // msg!("Derived PDA: {}", seed);
     let Some(_) = ctx
         .accounts
         .marketplace_config

@@ -5,7 +5,7 @@ use anchor_lang::{
 use anchor_spl::{associated_token::AssociatedToken, metadata::Metadata, token::Token};
 
 use crate::{
-    constants::{SEED_ESCROW_WALLET, SEED_LP, SEED_NFT_STATE},
+    constants::{SEED_CONFIG, SEED_ESCROW_WALLET, SEED_LP, SEED_NFT_STATE},
     curve_state::CurveState,
     error,
     events::nft::NftBought,
@@ -46,7 +46,7 @@ pub struct BuyNft<'info> {
     #[account(mut)]
     pub kol: SystemAccount<'info>,
 
-    #[account(mut)]
+    #[account(seeds = [SEED_CONFIG], bump)]
     pub marketplace_config: Box<Account<'info, PlatformConfig>>,
 
     /// CHECK: checked by us

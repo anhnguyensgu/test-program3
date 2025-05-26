@@ -1,5 +1,5 @@
 use crate::{
-    constants::SEED_NFT_STATE, curve_state::CurveState, error, events::nft::NftLocked, math,
+    constants::{SEED_CONFIG, SEED_NFT_STATE}, curve_state::CurveState, error, events::nft::NftLocked, math,
     PlatformConfig,
 };
 use anchor_lang::{
@@ -29,6 +29,7 @@ pub struct LockCurve<'info> {
     )]
     pub treasury: SystemAccount<'info>,
 
+    #[account(seeds = [SEED_CONFIG], bump)]
     pub marketplace_config: Box<Account<'info, PlatformConfig>>,
     pub system_program: Program<'info, System>,
     pub rent: Sysvar<'info, Rent>,
@@ -87,6 +88,7 @@ pub struct UnlockCurve<'info> {
     )]
     pub treasury: SystemAccount<'info>,
 
+    #[account(seeds = [SEED_CONFIG], bump)]
     pub marketplace_config: Box<Account<'info, PlatformConfig>>,
     pub system_program: Program<'info, System>,
     pub rent: Sysvar<'info, Rent>,

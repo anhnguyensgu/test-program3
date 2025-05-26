@@ -1,5 +1,5 @@
 use crate::{
-    constants::{SEED_BID_DATA, SEED_BID_ESCROW, SEED_NFT_STATE},
+    constants::{SEED_BID_DATA, SEED_BID_ESCROW, SEED_CONFIG, SEED_NFT_STATE},
     error::PermissionError,
     events::bid::NftBidCreated,
     states::{bid::BidData, curve_state::CurveState},
@@ -47,6 +47,8 @@ pub struct MakeBid<'info> {
         address = marketplace_config.treasury
     )]
     pub treasury: SystemAccount<'info>,
+
+    #[account(seeds = [SEED_CONFIG], bump)]
     pub marketplace_config: Box<Account<'info, PlatformConfig>>,
     pub system_program: Program<'info, System>,
     pub rent: Sysvar<'info, Rent>,
