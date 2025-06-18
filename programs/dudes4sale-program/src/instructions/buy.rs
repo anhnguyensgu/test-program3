@@ -91,7 +91,6 @@ pub fn buy_nft(ctx: Context<BuyNft>, xid: u64) -> Result<()> {
     let mut current_price = ctx.accounts.nft_state.price;
     let mut locked = ctx.accounts.nft_state.locked;
 
-
     // if locked and not expired, should x3 price
     if ctx.accounts.nft_state.is_locked() {
         let Some(price_for_buy_now) = current_price.checked_mul(3) else {
@@ -103,6 +102,22 @@ pub fn buy_nft(ctx: Context<BuyNft>, xid: u64) -> Result<()> {
 
     let mut kol_fee = 0;
     let mut owner_fee = 0;
+    if ctx.accounts.kol.lamports() == 0 {
+        msg!("Kol wallet is empty, cannot proceed with the transaction.");
+        let rent = ctx
+            .accounts
+            .rent
+            .minimum_balance(ctx.accounts.kol.to_account_info().data_len());
+
+        msg!("Rent exempt balance for kol {} wallet: {}", ctx.accounts.kol.key(),rent);
+        let cpi_accounts = Transfer {
+            from: ctx.accounts.signer.to_account_info(),
+            to: ctx.accounts.kol.to_account_info(),
+        };
+        let cpi_program = ctx.accounts.system_program.to_account_info();
+        let cpi_context = CpiContext::new(cpi_program, cpi_accounts);
+        transfer(cpi_context, rent)?;
+    }
 
     if ctx.accounts.nft_state.is_first_buy() {
         let platform_fee = percentage(current_price, 1)?;
@@ -144,7 +159,6 @@ pub fn buy_nft(ctx: Context<BuyNft>, xid: u64) -> Result<()> {
         let last_price = ctx.accounts.nft_state.last_price;
         let platform_fee = percentage(last_price, 1)?;
         let Some(profit) = current_price.checked_sub(last_price) else {
-
             return Err(MathError::SubError.into());
         };
 

@@ -9,6 +9,8 @@ pub fn initialize(
     platform_share: u8,
     owner_share: u8,
     next_curve: u8,
+    lock_duration: u32,
+    bid_duration: u32,
 ) -> Result<()> {
     ctx.accounts.platform_config.lock_curve_fee = lock_curve_fee;
     ctx.accounts.platform_config.treasury = ctx.accounts.treasury.key();
@@ -16,19 +18,43 @@ pub fn initialize(
     ctx.accounts.platform_config.platform_share = platform_share;
     ctx.accounts.platform_config.owner_share = owner_share;
     ctx.accounts.platform_config.next_curve = next_curve;
+    ctx.accounts.platform_config.lock_duration = lock_duration;
+    ctx.accounts.platform_config.bid_duration = bid_duration;
 
     Ok(())
 }
 
-pub fn delegate_minter(ctx: Context<DelegateMinter>, minter: Pubkey) -> Result<()> {
-    //check duplicate
-    let cur_id = ctx.accounts.platform_config.minter_last_id as usize;
-    require!(
-        cur_id < ctx.accounts.platform_config.minters.len(),
-        error::PermissionError::NoSlotLeft
-    );
-    ctx.accounts.platform_config.minters[cur_id] = minter;
-    ctx.accounts.platform_config.minter_last_id += 1;
+pub fn delegate_minter(ctx: Context<DelegateMinter>, minter: Pubkey, index: u8) -> Result<()> {
+    let duplicate_index = ctx.accounts.platform_config.minters.iter().position(|a| a == &minter);
+    if duplicate_index.is_some() {
+        return Err(error::PermissionError::AlreadyHaveMinter.into());
+    }
+
+    if index >= ctx.accounts.platform_config.minters.len() as u8 {
+        return Err(error::PermissionError::NoSlotLeft.into());
+    }
+    ctx.accounts.platform_config.minters[index as usize] = minter;
+    Ok(())
+}
+
+
+pub fn edit_config(ctx: Context<EditConfig>, 
+    lock_curve_fee: u8,
+    kol_share: u8,
+    platform_share: u8,
+    owner_share: u8,
+    next_curve: u8,
+    lock_duration: u32,
+    bid_duration: u32,
+) -> Result<()> {
+    ctx.accounts.platform_config.lock_curve_fee = lock_curve_fee;
+    ctx.accounts.platform_config.treasury = ctx.accounts.treasury.key();
+    ctx.accounts.platform_config.kol_share = kol_share;
+    ctx.accounts.platform_config.platform_share = platform_share;
+    ctx.accounts.platform_config.owner_share = owner_share;
+    ctx.accounts.platform_config.next_curve = next_curve;
+    ctx.accounts.platform_config.lock_duration = lock_duration;
+    ctx.accounts.platform_config.bid_duration = bid_duration;
     Ok(())
 }
 
@@ -75,6 +101,23 @@ pub struct InitializeLiquidity<'info> {
 pub struct DelegateMinter<'info> {
     #[account(mut, seeds = [SEED_CONFIG], bump)]
     pub platform_config: Account<'info, PlatformConfig>,
+
+    #[account(mut)]
+    pub signer: Signer<'info>,
+
+    #[account(constraint = program_data.upgrade_authority_address == Some(signer.key())@error::PermissionError::NotHavePermission)]
+    pub program_data: Account<'info, ProgramData>,
+    pub system_program: Program<'info, System>,
+}
+
+
+#[derive(Accounts)]
+pub struct EditConfig<'info> {
+    #[account(mut, seeds = [SEED_CONFIG], bump)]
+    pub platform_config: Account<'info, PlatformConfig>,
+
+    ///CHECK: should create before init
+    pub treasury: SystemAccount<'info>,
 
     #[account(mut)]
     pub signer: Signer<'info>,

@@ -12,8 +12,8 @@ use states::*;
 
 // declare_id!("4VHJeiDQ9SM6JuHFSr99YB5u5zBtfWybeX7e8jqqiVGA");
 // declare_id!("148cUpoe8XQ2tasMmd3R5eSnGSvX9iNqDJgyAv5XKdSX");
-declare_id!("5phLssVpj4AKu86bp6LsNJD1coQAeuo7q6cpTKBrKjJM");
-// declare_id!("HMd2zApS1UwdcZ1MFbGcqqpaVkdwqnoV3rTnTDLDqnEv");
+declare_id!("8au5YaoCNocPT1tDiqFdm81mmk1WH9mGjknK3RSZFSJ1");
+// declare_id!("5phLssVpj4AKu86bp6LsNJD1coQAeuo7q6cpTKBrKjJM");
 
 #[program]
 pub mod dudes4sale {
@@ -28,6 +28,8 @@ pub mod dudes4sale {
         platform_share: u8,
         owner_share: u8,
         next_curve: u8,
+        lock_duration: u32,
+        bid_duration: u32,
     ) -> Result<()> {
         instructions::initialize(
             ctx,
@@ -36,11 +38,35 @@ pub mod dudes4sale {
             platform_share,
             owner_share,
             next_curve,
+            lock_duration,
+            bid_duration
         )
     }
 
-    pub fn delegate_minter(ctx: Context<DelegateMinter>, minter: Pubkey) -> Result<()> {
-        instructions::delegate_minter(ctx, minter)
+    pub fn edit_config(
+        ctx: Context<EditConfig>,
+        lock_curve_fee: u8,
+        kol_share: u8,
+        platform_share: u8,
+        owner_share: u8,
+        next_curve: u8,
+        lock_duration: u32,
+        bid_duration: u32,
+    ) -> Result<()> {
+        instructions::edit_config(
+            ctx,
+            lock_curve_fee,
+            kol_share,
+            platform_share,
+            owner_share,
+            next_curve,
+            lock_duration,
+            bid_duration,
+        )
+    }
+
+    pub fn delegate_minter(ctx: Context<DelegateMinter>, minter: Pubkey, index: u8) -> Result<()> {
+        instructions::delegate_minter(ctx, minter, index)
     }
 
     pub fn mint_nft(
@@ -95,6 +121,10 @@ pub mod dudes4sale {
 
     pub fn revert_price(ctx: Context<RevertPrice>) -> Result<()> {
         instructions::revert_price(ctx)
+    }
+
+    pub fn edit_price_by_admin(ctx: Context<EditPriceByAdmin>, new_price: u64) -> Result<()> {
+        instructions::edit_price_by_admin(ctx, new_price)
     }
 
     pub fn sell_lp(ctx: Context<SellToLp>) -> Result<()> {

@@ -1,7 +1,7 @@
 pub mod bid;
 pub mod curve_state;
-pub mod wallet;
 pub mod esrow_wallet;
+pub mod wallet;
 
 use anchor_lang::prelude::*;
 
@@ -15,8 +15,9 @@ pub struct PlatformConfig {
     pub next_curve: u8,
 
     pub minters: [Pubkey; 4],
-    pub minter_last_id: u8,
-    pub _reserved: [u8; 32],
+    pub lock_duration: u32,
+    pub bid_duration: u32,
+    pub _reserved: [u8; 25],
 }
 
 impl PlatformConfig {
@@ -27,4 +28,8 @@ impl PlatformConfig {
     + (32 * 4)  // minters bump
     + 1  // minters bump
     + 32; // reserved space
+
+    pub fn have_permission(&self, minter: Pubkey) -> bool {
+        self.minters.contains(&minter)
+    }
 }

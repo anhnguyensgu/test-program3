@@ -26,4 +26,6 @@ pub enum PermissionError {
     BidInvalidPrice,
     #[msg("No Edit")]
     NoEdit,
+    #[msg("Duplicate")]
+    AlreadyHaveMinter,
 }

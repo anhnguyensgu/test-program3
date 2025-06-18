@@ -59,3 +59,12 @@ pub struct NftSellLp {
     pub last_owner: Pubkey,
     pub xid: u64,
 }
+
+
+#[event]
+pub struct NftChangedByAdmin {
+    pub locked: u8,
+    pub price: u64,
+    pub nft: Pubkey,
+    pub xid: u64,
+}

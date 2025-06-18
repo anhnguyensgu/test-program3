@@ -1,6 +1,7 @@
 use anchor_lang::{
     prelude::*,
     solana_program::{program::invoke_signed, system_instruction::transfer, sysvar::clock},
+    system_program::Transfer,
 };
 
 use crate::{
@@ -115,6 +116,28 @@ pub fn accept_bid(ctx: Context<AcceptBid>, xid: u64) -> Result<()> {
         SEED_BID_ESCROW,
         &[ctx.bumps.bid_escrow],
     ];
+
+    if ctx.accounts.kol.lamports() == 0 {
+        msg!("Kol wallet is empty, cannot proceed with the transaction.");
+        let rent = ctx
+            .accounts
+            .rent
+            .minimum_balance(ctx.accounts.kol.to_account_info().data_len());
+
+        msg!(
+            "Rent exempt balance for kol {} wallet: {}",
+            ctx.accounts.kol.key(),
+            rent
+        );
+        let cpi_accounts = Transfer {
+            from: ctx.accounts.nft_owner.to_account_info(),
+            to: ctx.accounts.kol.to_account_info(),
+        };
+        let cpi_program = ctx.accounts.system_program.to_account_info();
+        let cpi_context = CpiContext::new(cpi_program, cpi_accounts);
+        anchor_lang::system_program::transfer(cpi_context, rent)?;
+    }
+
 
     let mut kol_fee = 0;
     let mut owner_fee = 0;
@@ -251,6 +274,33 @@ pub fn accept_bid(ctx: Context<AcceptBid>, xid: u64) -> Result<()> {
             &[
                 ctx.accounts.bid_escrow.to_account_info().clone(),
                 ctx.accounts.kol.to_account_info().clone(),
+                ctx.accounts.system_program.to_account_info().clone(),
+            ],
+            &[seeds],
+        )?;
+    }
+
+    msg!(
+        "Refunding rent {} to {}",
+        ctx.accounts.bid_escrow.lamports(),
+        ctx.accounts.nft_owner.key()
+    );
+    if ctx.accounts.bid_escrow.lamports() > 0 {
+        msg!(
+            "Refunding rent {} to {}",
+            ctx.accounts.bid_escrow.lamports(),
+            ctx.accounts.nft_owner.key()
+        );
+        let ix = transfer(
+            &ctx.accounts.bid_escrow.key(),
+            &ctx.accounts.nft_owner.key(),
+            ctx.accounts.bid_escrow.lamports(),
+        );
+        invoke_signed(
+            &ix,
+            &[
+                ctx.accounts.bid_escrow.to_account_info().clone(),
+                ctx.accounts.nft_owner.to_account_info(),
                 ctx.accounts.system_program.to_account_info().clone(),
             ],
             &[seeds],

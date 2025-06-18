@@ -7,6 +7,7 @@ use crate::{
 use anchor_lang::{
     prelude::*,
     solana_program::{program::invoke_signed, system_instruction::transfer},
+    system_program,
 };
 
 #[derive(Accounts)]
@@ -26,6 +27,7 @@ pub struct InitializeEscrowWallet<'info> {
 
     ///CHECK PDA
     #[account(
+        mut,
         seeds = [SEED_ESCROW_WALLET, &kol_xid.to_le_bytes(), SEED_ESCROW_WALLET_AUTHORITY],
         bump,
     )]
@@ -36,6 +38,21 @@ pub struct InitializeEscrowWallet<'info> {
 }
 
 pub fn initialize_escrow_wallet(ctx: Context<InitializeEscrowWallet>, kol_xid: u64) -> Result<()> {
+    let rent_exempt_balance = Rent::get()?.minimum_balance(ctx.accounts.temp_authority.to_account_info().data_len());
+    msg!(
+        "rent_exempt_balance escrow: {} amount {}",
+        ctx.accounts.temp_authority.key(),
+        rent_exempt_balance,
+    );
+
+    let cpi_accounts = system_program::Transfer {
+        from: ctx.accounts.signer.to_account_info(),
+        to: ctx.accounts.temp_authority.to_account_info(),
+    };
+    let cpi_program = ctx.accounts.system_program.to_account_info();
+    let cpi_context = CpiContext::new(cpi_program, cpi_accounts);
+    system_program::transfer(cpi_context, rent_exempt_balance)?;
+
     let wallet = &mut ctx.accounts.es_wallet.load_init()?;
     wallet.xid = kol_xid;
     wallet.authority = ctx.accounts.temp_authority.key();

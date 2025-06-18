@@ -41,7 +41,7 @@ pub fn lock_curve(ctx: Context<LockCurve>) -> Result<()> {
         return Err(error::PermissionError::NftLocked.into());
     }
 
-    let expiry = clock::Clock::get()?.unix_timestamp + 60 * 10;
+    let expiry = clock::Clock::get()?.unix_timestamp + ctx.accounts.marketplace_config.lock_duration as i64;
     ctx.accounts.curve_state.locked = 1;
     ctx.accounts.curve_state.expiry = expiry;
 

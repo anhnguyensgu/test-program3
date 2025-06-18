@@ -6,15 +6,28 @@ skip-lint = false
 
 [programs.localnet]
 # nft_platform = "5phLssVpj4AKu86bp6LsNJD1coQAeuo7q6cpTKBrKjJM"
-nft_platform = "HMd2zApS1UwdcZ1MFbGcqqpaVkdwqnoV3rTnTDLDqnEv"
-# HMd2zApS1UwdcZ1MFbGcqqpaVkdwqnoV3rTnTDLDqnEv
+# nft_platform = "8au5YaoCNocPT1tDiqFdm81mmk1WH9mGjknK3RSZFSJ1"
+# nft_platform = "HMd2zApS1UwdcZ1MFbGcqqpaVkdwqnoV3rTnTDLDqnEv"
+# # HMd2zApS1UwdcZ1MFbGcqqpaVkdwqnoV3rTnTDLDqnEv
+# nft_platform = "EurwSBRN9x4BCHYDidvAv3of2iq4xaAYDi6XVa5nL3s8"
+# [programs.devnet]
+# nft_platform = "148cUpoe8XQ2tasMmd3R5eSnGSvX9iNqDJgyAv5XKdSX"
+nft_platform = "8au5YaoCNocPT1tDiqFdm81mmk1WH9mGjknK3RSZFSJ1"
+
 
 [registry]
 url = "https://api.apr.dev"
 
 [provider]
-cluster = "devnet"
-wallet = "./staging/friendfun-staging-keypair.json"
+cluster = "https://mainnet.helius-rpc.com/?api-key=d9c434c7-fa5f-4e26-b490-7d1e9c47627b"
+# cluster = "devnet"
+wallet = "~/.config/solana/id.json"
 
 [scripts]
-test = "yarn run ts-mocha -p ./tsconfig.json -t 1000000 tests/**/*.ts -g \"Mint nft\""
+# test = "yarn run ts-mocha -p ./tsconfig.json -t 1000000 tests/**/nft-platform.ts -g \"buy nft\""
+# test = "yarn run ts-mocha -p ./tsconfig.json -t 1000000 tests/**/nft-platform.ts -g \"lock curve\""
+# test = "yarn run ts-mocha -p ./tsconfig.json -t 1000000 tests/**/nft-platform.ts -g \"make bid\""
+# test = "yarn run ts-mocha -p ./tsconfig.json -t 1000000 tests/**/nft-platform.ts -g \"cancel bid\""
+# test = "yarn run ts-mocha -p ./tsconfig.json -t 1000000 tests/**/nft-platform.ts -g \"accept bid\""
+# test = "yarn run ts-mocha -p ./tsconfig.json -t 1000000 tests/**/admin.ts -g \"admin initialize platformConfig\""
+test = "yarn run ts-mocha -p ./tsconfig.json -t 1000000 tests/**/admin.ts -g \"edit nft price\""

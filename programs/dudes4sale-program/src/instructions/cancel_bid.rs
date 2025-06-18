@@ -63,7 +63,7 @@ pub fn cancel_bid(ctx: Context<CancelBid>) -> Result<()> {
     let ix = transfer(
         &ctx.accounts.bid_escrow.key(),
         &ctx.accounts.bidder.key(),
-        ctx.accounts.bid_data.amount,
+        ctx.accounts.bid_escrow.lamports(),
     );
 
     invoke_signed(
